@@ -7,7 +7,7 @@ injection scanning, and a hash-chained audit log in `runs/external-<timestamp>.j
 (verify with `GET /api/runs/<id>/log/verify` or `AuditLog(id).verify()`).
 
 ```bash
-python -m harness.mcp_server --usecase uc1_sales_kpis --user alice   # run from the repo root
+uv run python -m harness.mcp_server --usecase uc1_sales_kpis --user alice   # run from the repo root
 ```
 
 ## Claude Code: the harness is the only tool

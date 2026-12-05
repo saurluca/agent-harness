@@ -22,22 +22,22 @@ UI (generic)  ──>  Harness middleware (one shared core)                    �
 ## Quick start
 
 ```bash
-pip install -r requirements.txt
+uv sync
 export OPENROUTER_API_KEY=...            # optional; without it the harness runs in a deterministic offline mode
 export HARNESS_MODEL=anthropic/claude-sonnet-4.5   # any OpenRouter model id
-python -m harness.api                     # UI on http://localhost:8000
+uv run python -m harness.api                     # UI on http://localhost:8000
 ```
 
 Terminal instead of UI:
 
 ```bash
-python -m harness.cli run --usecase uc1_sales_kpis "How many vans did Market A sell in Q3 2026?"
-python -m harness.cli verify runs/<run_id>.jsonl
+uv run python -m harness.cli run --usecase uc1_sales_kpis "How many vans did Market A sell in Q3 2026?"
+uv run python -m harness.cli verify runs/<run_id>.jsonl
 ```
 
 External agent tools (Claude Code, Codex) can use the harness as their only tool access: see `docs/EXTERNAL_AGENTS.md`.
 
-Tests: `python -m pytest -q`
+Tests: `uv run pytest -q`
 
 ## How it maps to the judging criteria
 
@@ -46,7 +46,7 @@ Tests: `python -m pytest -q`
 | Use-case-agnostic (30%) | One shared core. A use case = `usecases/<id>.yaml`: data sources, knowledge sources, allowed actions, checks, output rules, escalation. The three test use cases contain no special code. |
 | Reliability (30%) | Separate Checker re-derives every number with its own queries (never sees the executor's prose). Generic data-quality profiling, injection and PII scans, output rule checks. Confidence is **computed from checks**, not model self-assessment. Contradictions always go to the user. |
 | Transparency (20%) | Live timeline (user view + technical view), agent hand-offs, every tool call, blocked actions, decisions, sources and query per claim, open points. Hash-chained JSONL audit log with verify + export, every LLM call logged for replay. |
-| Simplicity (20%) | `pip install`, one command, one YAML per use case, LLM switch via env var, vanilla-JS UI with no build step. |
+| Simplicity (20%) | `uv sync`, one command, one YAML per use case, LLM switch via env var, vanilla-JS UI with no build step. |
 
 ## Key design decisions
 
