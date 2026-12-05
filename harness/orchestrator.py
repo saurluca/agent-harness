@@ -74,6 +74,8 @@ class _Run:
         self.thread: threading.Thread | None = None
         self.scope: ScopeSpec | None = None
         self.routing: dict = {}
+        self.model: str | None = None     # model id chosen for this run (models.yaml)
+        self.llm = None                   # the LLM this run actually uses
 
 
 class Orchestrator:
@@ -138,12 +140,16 @@ class Orchestrator:
         return self._checks
 
     # ------------------------------------------------------------------ public API
-    def start(self, usecase_id: str, question: str, user: str = "demo-user") -> str:
+    def start(self, usecase_id: str, question: str, user: str = "demo-user",
+              model: str | None = None) -> str:
         if not question or not question.strip():
             raise ValueError("question must not be empty")
+        from .models import resolve_model
+        model_id = resolve_model(model)  # unknown model ids fail here, before a run exists
         cfg = self._cfg(usecase_id)  # an unknown use case fails here, visibly, before a run exists
         run_id = f"{datetime.now(timezone.utc):%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:6]}"
         run = _Run(run_id, cfg, question.strip(), user, AuditLog(run_id, self.runs_root))
+        run.model = model_id
         with self._lock:
             self._runs[run_id] = run
         run.thread = threading.Thread(target=self._pipeline, args=(run,), name=f"run-{run_id}",
@@ -203,8 +209,9 @@ class Orchestrator:
             "waiting_for_expert": next(({"expert": r.assignee, **(r.context.get("expert") or {}),
                                          "questions": len(r.items)} for r in run.pending.values()
                                         if r.audience == "expert" and r.id not in run.answers), None),
-            "model": getattr(self._llm, "model", None),
-            "offline": bool(getattr(self._llm, "offline", False)),
+            "model": getattr(run.llm or self._llm, "model", None) or run.model,
+            "model_requested": run.model,
+            "offline": bool(getattr(run.llm or self._llm, "offline", False)),
         }
 
     def inbox(self, user: str) -> list[dict]:
@@ -227,7 +234,8 @@ class Orchestrator:
             seen.add(run.id)
             out.append({"run_id": run.id, "usecase": run.cfg.id, "question": run.question,
                         "user": run.user, "status": run.status.value,
-                        "created_at": run.created_at, "confidence": run.confidence})
+                        "created_at": run.created_at, "confidence": run.confidence,
+                        "model": getattr(run.llm, "model", None) or run.model})
         for p in self.runs_root.glob("*.jsonl"):
             if p.stem in seen:
                 continue
@@ -236,7 +244,7 @@ class Orchestrator:
             except Exception:  # noqa: BLE001
                 continue
             out.append({k: s.get(k) for k in ("run_id", "usecase", "question", "user", "status",
-                                              "created_at", "confidence")})
+                                              "created_at", "confidence", "model")})
         return sorted(out, key=lambda r: r.get("created_at") or "", reverse=True)
 
     def log(self, run_id: str) -> AuditLog:
@@ -338,12 +346,25 @@ class Orchestrator:
             except Exception:  # noqa: BLE001
                 pass
 
+    def _llm_for(self, model: str | None):
+        """The LLM for one run. A real OpenRouter model is created per chosen model id;
+        injected test LLMs and the offline LLM are used as they are."""
+        base = self.llm
+        if not model or model == getattr(base, "model", None) or type(base).__name__ != "OpenRouterLLM":
+            return base
+        with self._lock:
+            cache = self.__dict__.setdefault("_llm_cache", {})
+            if model not in cache:
+                cache[model] = type(base)(model=model)
+            return cache[model]
+
     def _run_pipeline(self, run: _Run) -> None:
         cfg = run.cfg
-        llm = self.llm
-        self._emit(run, "run.started", f"Question received for \"{cfg.title}\": {run.question}",
+        llm = run.llm = self._llm_for(run.model)
+        self._emit(run, "run.started", f"Question received for \"{cfg.title}\": {run.question} "
+                   f"(model: {run.model}{', test mode without AI' if getattr(llm, 'offline', False) else ''})",
                    {"usecase": cfg.id, "question": run.question, "user": run.user,
-                    "model": getattr(llm, "model", None), "provider": type(llm).__name__,
+                    "model": getattr(llm, "model", None), "model_requested": run.model, "provider": type(llm).__name__,
                     "offline": bool(getattr(llm, "offline", False)),
                     "config": cfg.model_dump(mode="json")})
         if getattr(llm, "offline", False):

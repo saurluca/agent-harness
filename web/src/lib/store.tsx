@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { api, enc } from "./api"
-import type { DecisionRequest, Health, RunSummary, UseCase, Verify } from "./types"
+import type { DecisionRequest, Health, ModelList, RunSummary, UseCase, Verify } from "./types"
 
 export type Route =
   | { view: "new" }
@@ -44,6 +44,11 @@ interface Store {
   inbox: DecisionRequest[]
   refreshInbox: () => void
   health: Health | null
+  models: ModelList | null
+  /** Model id chosen for the next run. */
+  model: string
+  setModel: (id: string) => void
+  modelLabel: (id?: string | null) => string
   verify: Verify | null
   setVerify: (v: Verify | null) => void
   commandOpen: boolean
@@ -81,6 +86,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [runs, setRuns] = useState<RunSummary[]>([])
   const [inbox, setInbox] = useState<DecisionRequest[]>([])
   const [health, setHealth] = useState<Health | null>(null)
+  const [models, setModels] = useState<ModelList | null>(null)
+  const [modelChoice, setModelChoice] = useState<string>(() => localStorage.getItem("harness.model") || "")
   const [verify, setVerify] = useState<Verify | null>(null)
   const [commandOpen, setCommandOpen] = useState(false)
   const [leftOpen, toggleLeft] = usePanel("harness.left", () => localStorage.getItem("harness.left") !== "0")
@@ -106,6 +113,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     api<UseCase[]>("/api/usecases")
       .then((list) => setUsecases(list || []))
       .catch(() => setUsecases([]))
+    api<ModelList>("/api/models", { quiet: true })
+      .then(setModels)
+      .catch(() => setModels(null))
     api<Health>("/api/health", { quiet: true })
       .then(setHealth)
       .catch(() => setHealth(null))
@@ -158,9 +168,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return [...map.values()].sort((a, b) => Number(!!a.expert) - Number(!!b.expert) || a.id.localeCompare(b.id))
   }, [usecases, user])
 
+  // A stored choice that is no longer in models.yaml falls back to the default.
+  const model = models && models.models.some((m) => m.id === modelChoice) ? modelChoice : models?.default || ""
+  const setModel = useCallback((id: string) => {
+    setModelChoice(id)
+    localStorage.setItem("harness.model", id)
+  }, [])
+  const modelLabel = useCallback(
+    (id?: string | null) => (id && models?.models.find((m) => m.id === id)?.label) || id || "",
+    [models]
+  )
+
   const value: Store = {
     route, go, usecases, uc, setUc, user, setUser, knownUsers, runs, refreshRuns, inbox, refreshInbox,
-    health, verify, setVerify, commandOpen, setCommandOpen, leftOpen, toggleLeft, rightOpen, toggleRight,
+    health, models, model, setModel, modelLabel, verify, setVerify, commandOpen, setCommandOpen, leftOpen, toggleLeft, rightOpen, toggleRight,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

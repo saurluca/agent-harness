@@ -24,7 +24,7 @@ from typing import Any, Callable
 from .contracts import Event, Role
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash"
+from .models import FALLBACK_DEFAULT as DEFAULT_MODEL  # noqa: E402  (real list: models.yaml)
 OFFLINE_NOTE = "offline mode, no model"
 MAX_LOGGED_CHARS = 4000
 
@@ -192,7 +192,8 @@ class OpenRouterLLM(LLM):
         key = api_key or os.environ.get("OPENROUTER_API_KEY")
         if not key:
             raise RuntimeError("OPENROUTER_API_KEY is not set")
-        self.model = model or os.environ.get("HARNESS_MODEL") or DEFAULT_MODEL
+        from .models import default_model
+        self.model = model or default_model()
         self.client = OpenAI(base_url=base_url, api_key=key, timeout=timeout, max_retries=0)
         self._json_format_ok = True
 
@@ -368,8 +369,9 @@ class OfflineLLM(LLM):
         return "(none)"
 
 
-def get_llm() -> LLM:
-    """OpenRouter if OPENROUTER_API_KEY is set, else the deterministic OfflineLLM."""
+def get_llm(model: str | None = None) -> LLM:
+    """OpenRouter if OPENROUTER_API_KEY is set, else the deterministic OfflineLLM.
+    `model` is an OpenRouter id from models.yaml (None = default)."""
     if os.environ.get("OPENROUTER_API_KEY"):
-        return OpenRouterLLM()
+        return OpenRouterLLM(model=model)
     return OfflineLLM()

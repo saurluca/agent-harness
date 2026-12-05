@@ -1,0 +1,27 @@
+# The ONE list of models the harness offers (UI switcher, API, benchmark).
+# Ids are OpenRouter model ids. Prices are USD per 1M tokens (input / output) as listed
+# on openrouter.ai in Dec 2026. All models below are in OpenRouter's tool-calling
+# collection (https://openrouter.ai/collections/tool-calling-models).
+# The env var HARNESS_MODEL overrides `default`.
+default: deepseek/deepseek-v4.1-flash
+models:
+  - id: deepseek/deepseek-v4.1-flash
+    label: DeepSeek V4.1 Flash
+    tier: default
+    price_in: 0.05
+    price_out: 0.20
+  - id: z-ai/glm-5.3-flash
+    label: GLM 5.3 Flash
+    tier: cheapest
+    price_in: 0.036
+    price_out: 0.082
+  - id: openai/gpt-6-luna
+    label: GPT-6 Luna
+    tier: fast
+    price_in: 0.10
+    price_out: 0.50
+  - id: anthropic/claude-haiku-5.5
+    label: Claude Haiku 5.5
+    tier: strong
+    price_in: 0.10
+    price_out: 0.50

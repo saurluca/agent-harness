@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { ArrowUp, Clock, Flag, Loader2, CircleX } from "lucide-react"
+import { ArrowUp, Clock, Flag, Loader2, CircleX, Cpu } from "lucide-react"
 import type { DecisionRequest, HarnessEvent } from "@/lib/types"
 import type { RunView } from "@/lib/derive"
 import { statusLabel, TERMINAL } from "@/lib/derive"
@@ -47,7 +47,8 @@ export function Conversation({
   onAnswered: () => void
   header: ReactNode
 }) {
-  const { user, refreshInbox, refreshRuns } = useStore()
+  const { user, refreshInbox, refreshRuns, modelLabel } = useStore()
+  const runModel = events.find((e) => e.type === "run.started")?.data?.model as string | undefined
   const [prefs, setPrefsMap] = useState<Record<string, Prefs>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [text, setText] = useState("")
@@ -208,7 +209,15 @@ export function Conversation({
             className="block w-full resize-none bg-transparent px-3.5 pt-3 text-[13.5px] text-zinc-100 outline-none placeholder:text-zinc-600 disabled:cursor-not-allowed"
           />
           <div className="flex items-center justify-between px-2.5 pb-2.5">
-            <span className="pl-1 text-[11.5px] text-zinc-600">{composerTarget ? "↵ to send · answers the open question" : ""}</span>
+            <span className="flex items-center gap-2 pl-1 text-[11.5px] text-zinc-600">
+              {runModel && (
+                <span className="flex items-center gap-1 text-zinc-500" title={`Model for this run: ${runModel}`}>
+                  <Cpu className="size-3" />
+                  {modelLabel(runModel)}
+                </span>
+              )}
+              {composerTarget ? "↵ to send · answers the open question" : ""}
+            </span>
             <button
               type="submit"
               disabled={!composerTarget || !text.trim() || !!busy}
