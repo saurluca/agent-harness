@@ -245,7 +245,7 @@ def run(ctx: AgentContext) -> dict:
 
     requests.append(DecisionRequest(
         id=f"dec-{uuid.uuid4().hex[:8]}", run_id=ctx.run_id, kind=DecisionKind.clarify,
-        question=f"Is this how I should understand your request? {interpretation}",
+        question=f"Did I understand you right? {interpretation}",
         options=["Confirm", "Change"],
         context={"interpretation": interpretation, "assumptions": assumptions,
                  "ambiguities": ambiguities,
@@ -258,8 +258,8 @@ def run(ctx: AgentContext) -> dict:
               "applied_decisions": applied,
               "conflicts": {c.id: c for c in relevant},
               "decision_requests": requests}
-    ctx.emit("agent.message", f"Clarifier: understood the task as \"{interpretation}\" "
-             f"({len(assumptions)} assumption(s), {len(relevant)} open conflict(s)).",
+    ctx.emit("agent.message", f"Clarifier: I understood your question as \"{interpretation}\""
+             + (f" - {len(relevant)} point(s) need your choice." if relevant else "."),
              {k: v for k, v in result.items() if k not in ("conflicts", "decision_requests")},
              role=Role.clarifier)
     return result

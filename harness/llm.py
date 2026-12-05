@@ -336,7 +336,8 @@ class OfflineLLM(LLM):
             out = {"steps": [{"goal": "Inspect available data", "tool": "list_tables",
                               "why": note}], "sources": [], "checks_to_run": []}
         elif role == "executor":
-            out = {"answer": f"**Offline mode, no model.** No answer was computed for: "
+            out = {"summary": "Test mode: there is no real answer without an AI model.",
+                   "answer": f"**Offline mode, no model.** No answer was computed for: "
                              f"\"{q}\".\n\nAvailable data (from list_tables): {tables}",
                    "claims": [], "assumptions": [note],
                    "open_points": ["Configure a model (OPENROUTER_API_KEY) to get an answer."],

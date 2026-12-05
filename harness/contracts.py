@@ -289,6 +289,7 @@ class Claim(BaseModel):
 
 
 class RunResult(BaseModel):
+    summary: str = ""                            # 1-2 plain sentences, shown first
     answer: str                                  # markdown for the user
     claims: list[Claim] = []
     assumptions: list[str] = []
