@@ -6,3 +6,4 @@ knowledge_store/
 .pytest_cache/
 .venv/
 web/node_modules/
+benchmark_results/
