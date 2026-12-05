@@ -1,9 +1,9 @@
 import { useState } from "react"
-import { BookOpen, Check, ChevronsUpDown, Inbox, Search, SquarePen, UserRound } from "lucide-react"
+import { BookOpen, Check, ChevronsUpDown, Inbox, PanelLeft, Search, SquarePen, UserRound } from "lucide-react"
 import { useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { relTime } from "@/lib/format"
-import { StatusDot } from "./bits"
+import { IconButton, StatusDot } from "./bits"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -42,24 +42,118 @@ function NavItem({ active, icon, label, onClick, right }: { active?: boolean; ic
   )
 }
 
-export function Sidebar() {
-  const { route, go, usecases, uc, setUc, user, setUser, knownUsers, runs, inbox, health, verify, setCommandOpen } = useStore()
+function Avatar({ user }: { user: string }) {
+  return (
+    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-white/[0.08] text-[10px] font-semibold uppercase text-zinc-300">
+      {user.slice(0, 1)}
+    </span>
+  )
+}
+
+function UserMenu({ children, side = "top" }: { children: React.ReactNode; side?: "top" | "right" }) {
+  const { user, setUser, knownUsers } = useStore()
   const [customUser, setCustomUser] = useState("")
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="w-full rounded-md outline-none data-[state=open]:bg-white/[0.05]">{children}</DropdownMenuTrigger>
+      <DropdownMenuContent align={side === "right" ? "end" : "start"} side={side} className="w-[260px]">
+        <DropdownMenuLabel>Act as user</DropdownMenuLabel>
+        {knownUsers.map((u) => (
+          <DropdownMenuItem key={u.id} onSelect={() => setUser(u.id)}>
+            <UserRound />
+            <span className="flex-1 truncate">{u.id}</span>
+            <span className="text-[11px] text-muted-foreground">{u.expert ? "expert" : u.domain}</span>
+            {u.id === user && <Check className="size-3.5" />}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <form
+          className="p-1"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (customUser.trim()) setUser(customUser)
+            setCustomUser("")
+          }}
+        >
+          <Input
+            value={customUser}
+            onChange={(e) => setCustomUser(e.target.value)}
+            onKeyDown={(e) => e.stopPropagation()}
+            placeholder="Other user id…"
+            className="h-7 text-xs"
+          />
+        </form>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** Collapsed left sidebar: a slim icon rail. */
+function Rail() {
+  const { route, go, inbox, user, toggleLeft } = useStore()
+  const item = (active: boolean) => cn("size-8 [&_svg]:size-[15px]", active && "bg-white/[0.06] text-zinc-100")
+  return (
+    <div className="flex h-full w-12 flex-col items-center">
+      <div className="flex h-12 items-center">
+        <IconButton label="Expand sidebar" hint="[" side="right" onClick={toggleLeft} className="size-8 [&_svg]:size-[15px]">
+          <PanelLeft />
+        </IconButton>
+      </div>
+      <nav className="mt-1 flex flex-col gap-px">
+        <IconButton label="New run" side="right" onClick={() => go({ view: "new" })} className={item(route.view === "new")}>
+          <SquarePen />
+        </IconButton>
+        <IconButton label={inbox.length ? `Inbox · ${inbox.length}` : "Inbox"} side="right" onClick={() => go({ view: "inbox" })} className={item(route.view === "inbox")}>
+          <Inbox />
+          {!!inbox.length && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-brand ring-2 ring-sidebar" />}
+        </IconButton>
+        <IconButton label="Knowledge" side="right" onClick={() => go({ view: "knowledge" })} className={item(route.view === "knowledge")}>
+          <BookOpen />
+        </IconButton>
+      </nav>
+      <div className="mt-auto pb-3">
+        <UserMenu side="right">
+          <span className="grid size-8 place-items-center rounded-md hover:bg-white/[0.04]" title={user}>
+            <Avatar user={user} />
+          </span>
+        </UserMenu>
+      </div>
+    </div>
+  )
+}
+
+export function Sidebar() {
+  const { leftOpen } = useStore()
+  return (
+    <aside
+      className={cn(
+        "flex h-full shrink-0 overflow-hidden bg-sidebar transition-[width] duration-150 ease-out",
+        leftOpen ? "w-[232px]" : "w-12"
+      )}
+    >
+      {leftOpen ? <FullSidebar /> : <Rail />}
+    </aside>
+  )
+}
+
+function FullSidebar() {
+  const { route, go, usecases, uc, setUc, user, runs, inbox, health, verify, setCommandOpen, toggleLeft } = useStore()
   const ucTitle = (id?: string) => usecases.find((u) => u.id === id)?.title
   const offline = health?.llm.mode === "offline"
 
   return (
-    <aside className="flex h-full w-[232px] shrink-0 flex-col bg-sidebar">
+    <div className="flex h-full w-[232px] shrink-0 flex-col">
       <div className="flex h-12 items-center gap-2 px-4">
         <Logo />
         <span className="text-[13px] font-semibold tracking-tight text-zinc-100">Agent Harness</span>
-        <button
-          onClick={() => setCommandOpen(true)}
-          className="ml-auto grid size-6 place-items-center rounded-md text-zinc-500 hover:bg-white/[0.05] hover:text-zinc-300"
-          aria-label="Search"
-        >
-          <Search className="size-3.5" />
-        </button>
+        <span className="ml-auto flex items-center">
+          <IconButton label="Search" hint="⌘K" onClick={() => setCommandOpen(true)}>
+            <Search />
+          </IconButton>
+          <IconButton label="Collapse sidebar" hint="[" onClick={toggleLeft}>
+            <PanelLeft />
+          </IconButton>
+        </span>
       </div>
 
       <div className="px-2.5">
@@ -123,43 +217,13 @@ export function Sidebar() {
       </ScrollArea>
 
       <div className="space-y-2 border-t border-border px-2.5 pt-2.5 pb-3">
-        <DropdownMenu>
-          <DropdownMenuTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none hover:bg-white/[0.04] data-[state=open]:bg-white/[0.05]">
-            <span className="grid size-5 place-items-center rounded-full bg-white/[0.08] text-[10px] font-semibold uppercase text-zinc-300">
-              {user.slice(0, 1)}
-            </span>
+        <UserMenu>
+          <span className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-white/[0.04]">
+            <Avatar user={user} />
             <span className="min-w-0 flex-1 truncate text-[12.5px] text-zinc-300">{user}</span>
             <ChevronsUpDown className="size-3.5 text-zinc-500" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="top" className="w-[260px]">
-            <DropdownMenuLabel>Act as user</DropdownMenuLabel>
-            {knownUsers.map((u) => (
-              <DropdownMenuItem key={u.id} onSelect={() => setUser(u.id)}>
-                <UserRound />
-                <span className="flex-1 truncate">{u.id}</span>
-                <span className="text-[11px] text-muted-foreground">{u.expert ? "expert" : u.domain}</span>
-                {u.id === user && <Check className="size-3.5" />}
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator />
-            <form
-              className="p-1"
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (customUser.trim()) setUser(customUser)
-                setCustomUser("")
-              }}
-            >
-              <Input
-                value={customUser}
-                onChange={(e) => setCustomUser(e.target.value)}
-                onKeyDown={(e) => e.stopPropagation()}
-                placeholder="Other user id…"
-                className="h-7 text-xs"
-              />
-            </form>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          </span>
+        </UserMenu>
         <div className="flex items-center gap-4 px-2 text-[11px] whitespace-nowrap text-zinc-500">
           <Tooltip>
             <TooltipTrigger asChild>
@@ -183,6 +247,6 @@ export function Sidebar() {
           )}
         </div>
       </div>
-    </aside>
+    </div>
   )
 }

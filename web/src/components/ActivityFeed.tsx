@@ -2,14 +2,14 @@ import { useMemo, useState } from "react"
 import {
   ArrowRightLeft, BookCheck, BookOpen, BookPlus, ChevronRight, CircleCheck, CircleDot, CircleHelp, CircleX, Cpu, Download,
   Flag, Gauge, GitCompareArrows, Play, Recycle, ScanSearch, ShieldAlert, ShieldCheck, ShieldX, Sparkles, UserRound, Wrench, Zap,
-  ArrowUpCircle, LockOpen, Database, MessageSquare,
+  ArrowUpCircle, LockOpen, Database, MessageSquare, PanelRight,
 } from "lucide-react"
 import type { HarnessEvent, Verify } from "@/lib/types"
 import { absTime, cap, clockTime, isEmpty, pretty, relTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { CheckIcon, Pre, SectionLabel } from "./bits"
+import { CheckIcon, IconButton, Pre } from "./bits"
 import { Switch } from "@/components/ui/switch"
-import { Button } from "@/components/ui/button"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -56,14 +56,14 @@ function EventRow({ e, tech, now }: { e: HarnessEvent; tech: boolean; now: numbe
   const isTech = e.audience === "tech"
   return (
     <li className="relative pl-7">
-      <span className="absolute top-[5px] left-0 grid size-[18px] place-items-center rounded-full bg-[#141417] ring-4 ring-surface">
+      <span className="absolute top-[5px] left-0 grid size-[18px] place-items-center rounded-full bg-[#141417] ring-4 ring-sidebar">
         {e.type === "check.result" ? <CheckIcon status={e.data?.status} className="size-3" /> : <Icon className={cn("size-3", tone(e))} />}
       </span>
       <div
         className={cn("group flex items-start gap-3 rounded-md py-1", expandable && "cursor-pointer")}
         onClick={() => expandable && setOpen(!open)}
       >
-        <div className={cn("min-w-0 flex-1 text-[13px] leading-[1.55]", isTech ? "text-zinc-500" : "text-zinc-300")}>
+        <div className={cn("min-w-0 flex-1 text-[12.5px] leading-[1.55]", isTech ? "text-zinc-500" : "text-zinc-300")}>
           {e.role && <span className="mr-1.5 text-zinc-500">{cap(e.role)}</span>}
           <span className={cn(e.type === "tool.blocked" || e.type === "injection.detected" ? "text-[#ff9b9e]" : "")}>
             {!open && e.summary.length > 220 ? `${e.summary.slice(0, 200).trimEnd()}…` : e.summary}
@@ -91,49 +91,68 @@ function EventRow({ e, tech, now }: { e: HarnessEvent; tech: boolean; now: numbe
   )
 }
 
-export function ActivityFeed({ runId, events, verify }: { runId: string; events: HarnessEvent[]; verify: Verify | null }) {
+/** Right sidebar of a run: the audit trail, with technical details, log verification and export. */
+export function ActivityFeed({
+  runId, events, verify, onClose,
+}: {
+  runId: string
+  events: HarnessEvent[]
+  verify: Verify | null
+  onClose: () => void
+}) {
   const [tech, setTech] = useState(false)
   const shown = useMemo(() => events.filter((e) => tech || e.audience !== "tech"), [events, tech])
   const now = Date.now()
   return (
-    <section>
-      <SectionLabel
-        right={
-          <div className="flex items-center gap-4">
-            {verify && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className={cn("flex items-center gap-1.5 text-[12px]", verify.ok ? "text-zinc-400" : "text-bad")}>
-                    {verify.ok ? <ShieldCheck className="size-3.5 text-ok" /> : <ShieldX className="size-3.5" />}
-                    {verify.ok ? "Log verified" : "Log tampered"}
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>
-                  {verify.ok ? `${verify.count} records, SHA-256 hash chain intact. Last ${String(verify.last_hash || "").slice(0, 12)}…` : verify.message}
-                </TooltipContent>
-              </Tooltip>
-            )}
-            <label className="flex cursor-pointer items-center gap-2 text-[12px] text-zinc-400">
-              <Switch checked={tech} onCheckedChange={setTech} />
-              Technical details
-            </label>
-            <Button variant="ghost" size="sm" asChild>
-              <a href={`/api/runs/${encodeURIComponent(runId)}/export`} download>
-                <Download />
-                Export log
+    <div className="flex h-full w-[340px] shrink-0 flex-col">
+      <div className="flex h-12 shrink-0 items-center gap-1 pr-2.5 pl-4">
+        <span className="text-[13px] font-medium text-zinc-100">Activity</span>
+        <span className="ml-auto flex items-center">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <a
+                href={`/api/runs/${encodeURIComponent(runId)}/export`}
+                download
+                aria-label="Export log"
+                className="grid size-6 place-items-center rounded-md text-zinc-500 transition-colors hover:bg-white/[0.05] hover:text-zinc-300"
+              >
+                <Download className="size-3.5" />
               </a>
-            </Button>
-          </div>
-        }
-      >
-        Activity
-      </SectionLabel>
-      <ol className="relative space-y-0.5 before:absolute before:top-3 before:bottom-3 before:left-[8.5px] before:w-px before:bg-white/[0.06]">
-        {!shown.length && <li className="pl-7 text-[13px] text-muted-foreground">Waiting for events…</li>}
-        {shown.map((e) => (
-          <EventRow key={e.seq} e={e} tech={tech} now={now} />
-        ))}
-      </ol>
-    </section>
+            </TooltipTrigger>
+            <TooltipContent>Export log</TooltipContent>
+          </Tooltip>
+          <IconButton label="Hide activity" hint="]" onClick={onClose}>
+            <PanelRight />
+          </IconButton>
+        </span>
+      </div>
+      <div className="flex shrink-0 items-center gap-3 px-4 pb-3">
+        <label className="flex cursor-pointer items-center gap-2 text-[12px] text-zinc-400">
+          <Switch checked={tech} onCheckedChange={setTech} />
+          Technical details
+        </label>
+        {verify && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className={cn("ml-auto flex items-center gap-1.5 text-[12px]", verify.ok ? "text-zinc-500" : "text-bad")}>
+                {verify.ok ? <ShieldCheck className="size-3.5 text-ok" /> : <ShieldX className="size-3.5" />}
+                {verify.ok ? "Log verified" : "Log tampered"}
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>
+              {verify.ok ? `${verify.count} records, SHA-256 hash chain intact. Last ${String(verify.last_hash || "").slice(0, 12)}…` : verify.message}
+            </TooltipContent>
+          </Tooltip>
+        )}
+      </div>
+      <ScrollArea className="min-h-0 flex-1">
+        <ol className="relative space-y-0.5 px-4 pb-6 before:absolute before:top-3 before:bottom-9 before:left-[24.5px] before:w-px before:bg-white/[0.06]">
+          {!shown.length && <li className="pl-7 text-[12.5px] text-muted-foreground">Waiting for events…</li>}
+          {shown.map((e) => (
+            <EventRow key={e.seq} e={e} tech={tech} now={now} />
+          ))}
+        </ol>
+      </ScrollArea>
+    </div>
   )
 }

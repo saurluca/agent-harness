@@ -48,6 +48,21 @@ interface Store {
   setVerify: (v: Verify | null) => void
   commandOpen: boolean
   setCommandOpen: (o: boolean) => void
+  leftOpen: boolean
+  toggleLeft: () => void
+  rightOpen: boolean
+  toggleRight: () => void
+}
+
+function usePanel(key: string, initial: () => boolean) {
+  const [open, setOpen] = useState(initial)
+  const toggle = useCallback(() => {
+    setOpen((o) => {
+      localStorage.setItem(key, o ? "0" : "1")
+      return !o
+    })
+  }, [key])
+  return [open, toggle] as const
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -68,6 +83,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [health, setHealth] = useState<Health | null>(null)
   const [verify, setVerify] = useState<Verify | null>(null)
   const [commandOpen, setCommandOpen] = useState(false)
+  const [leftOpen, toggleLeft] = usePanel("harness.left", () => localStorage.getItem("harness.left") !== "0")
+  // Narrow screens start with the activity sidebar collapsed.
+  const [rightOpen, toggleRight] = usePanel(
+    "harness.right",
+    () => window.innerWidth >= 1280 && localStorage.getItem("harness.right") !== "0"
+  )
 
   useEffect(() => {
     const on = () => setRoute(parseHash())
@@ -139,7 +160,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value: Store = {
     route, go, usecases, uc, setUc, user, setUser, knownUsers, runs, refreshRuns, inbox, refreshInbox,
-    health, verify, setVerify, commandOpen, setCommandOpen,
+    health, verify, setVerify, commandOpen, setCommandOpen, leftOpen, toggleLeft, rightOpen, toggleRight,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

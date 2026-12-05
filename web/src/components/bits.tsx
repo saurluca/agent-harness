@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { CircleCheck, CircleDashed, CircleMinus, CircleX, TriangleAlert } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { statusTone } from "@/lib/derive"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 const TONE: Record<string, string> = {
   running: "bg-brand",
@@ -81,5 +82,48 @@ export function Pre({ children, className }: { children: ReactNode; className?: 
     >
       {children}
     </pre>
+  )
+}
+
+/** The main content panel between the sidebars. */
+export function Surface({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <main className={cn("my-2 mr-2 flex min-w-0 flex-1 overflow-hidden rounded-lg border border-border bg-surface", className)}>
+      {children}
+    </main>
+  )
+}
+
+/** Small square icon button with a tooltip (used for panel toggles and the collapsed rail). */
+export function IconButton({
+  label, hint, onClick, children, className, side = "bottom",
+}: {
+  label: string
+  hint?: string
+  onClick: () => void
+  children: ReactNode
+  className?: string
+  side?: "top" | "right" | "bottom" | "left"
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          onClick={onClick}
+          aria-label={label}
+          className={cn(
+            "relative grid size-6 shrink-0 place-items-center rounded-md text-zinc-500 transition-colors hover:bg-white/[0.05] hover:text-zinc-300 [&_svg]:size-3.5",
+            className
+          )}
+        >
+          {children}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side={side} className="flex items-center gap-2">
+        {label}
+        {hint && <Kbd>{hint}</Kbd>}
+      </TooltipContent>
+    </Tooltip>
   )
 }
