@@ -39,6 +39,8 @@ External agent tools (Claude Code, Codex) can use the harness as their only tool
 
 Tests: `uv run pytest -q`
 
+Docs: [for humans](docs/GUIDE_FOR_HUMANS.md) (simple to detailed), [for agents](docs/GUIDE_FOR_AGENTS.md) and [AGENTS.md](AGENTS.md).
+
 ## How it maps to the judging criteria
 
 | Criterion | How the harness delivers it |
@@ -110,7 +112,7 @@ web/            UI source: Vite + React + TypeScript + Tailwind + shadcn/ui
 usecases/       one YAML per use case
 data/           synthetic test datasets
 tests/          pytest suite
-docs/           interfaces, external agents, pitch
+docs/           guides (humans, agents), interfaces, external agents, pitch
 ```
 
 ## Benchmark
