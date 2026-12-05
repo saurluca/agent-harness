@@ -6,11 +6,12 @@ import { NewRunView } from "@/components/NewRunView"
 import { InboxView } from "@/components/InboxView"
 import { KnowledgeView } from "@/components/KnowledgeView"
 import { CommandMenu } from "@/components/CommandMenu"
+import { Surface } from "@/components/bits"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 
 function Shortcuts() {
-  const { setCommandOpen, route } = useStore()
+  const { setCommandOpen, route, toggleLeft, toggleRight } = useStore()
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const el = document.activeElement as HTMLElement | null
@@ -24,13 +25,17 @@ function Shortcuts() {
           e.preventDefault()
           target.focus()
         }
+      } else if ((e.key === "[" || e.key === "]") && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault()
+        if (e.key === "[") toggleLeft()
+        else toggleRight()
       } else if (e.key === "Escape" && typing) {
         el?.blur()
       }
     }
     window.addEventListener("keydown", on)
     return () => window.removeEventListener("keydown", on)
-  }, [setCommandOpen, route.view])
+  }, [setCommandOpen, route.view, toggleLeft, toggleRight])
   return null
 }
 
@@ -39,17 +44,11 @@ function Main() {
   return (
     <div className="flex h-screen overflow-hidden">
       <Sidebar />
-      <main className="my-2 mr-2 flex min-w-0 flex-1 overflow-hidden rounded-lg border border-border bg-surface">
-        {route.view === "run" ? (
-          <RunView key={route.id} runId={route.id} focus={route.focus} />
-        ) : route.view === "inbox" ? (
-          <InboxView />
-        ) : route.view === "knowledge" ? (
-          <KnowledgeView />
-        ) : (
-          <NewRunView />
-        )}
-      </main>
+      {route.view === "run" ? (
+        <RunView key={route.id} runId={route.id} focus={route.focus} />
+      ) : (
+        <Surface>{route.view === "inbox" ? <InboxView /> : route.view === "knowledge" ? <KnowledgeView /> : <NewRunView />}</Surface>
+      )}
       <CommandMenu />
       <Shortcuts />
     </div>

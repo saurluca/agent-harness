@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { ChevronRight, CircleAlert, Loader2 } from "lucide-react"
+import { ChevronRight } from "lucide-react"
 import type { Check, Claim, Json } from "@/lib/types"
 import type { RunView } from "@/lib/derive"
 import { markdown } from "@/lib/markdown"
@@ -121,37 +121,9 @@ export function Draft({ draft }: { draft: Json }) {
   )
 }
 
-export function ResultSection({ d, statusLine }: { d: RunView; statusLine?: string }) {
+export function ResultSection({ d }: { d: RunView }) {
   const r = d.result
-  if (!r) {
-    const waiting = d.userOpen.length > 0
-    const failed = d.status === "failed"
-    return (
-      <section>
-        <SectionLabel>Result</SectionLabel>
-        <div className="flex items-center gap-2.5 rounded-lg border border-dashed border-white/[0.08] px-4 py-5 text-[13px] text-muted-foreground">
-          {failed ? (
-            <CircleAlert className="size-4 text-bad" />
-          ) : waiting || d.expertWait.length || d.status === "interrupted" ? (
-            <CircleAlert className="size-4 text-warn" />
-          ) : (
-            <Loader2 className="size-4 animate-spin text-zinc-500" />
-          )}
-          <span className="min-w-0 truncate">
-            {failed
-              ? d.failure?.summary || "The run failed."
-              : waiting
-                ? "The agent needs your decision in the panel to continue."
-                : d.expertWait.length
-                  ? "Waiting for the domain expert to answer."
-                  : d.status === "interrupted"
-                    ? "This run is not active in this server process."
-                    : statusLine || "Working…"}
-          </span>
-        </div>
-      </section>
-    )
-  }
+  if (!r) return null
   const checks = [...d.checks].sort((a, b) => order(a.status) - order(b.status))
   return (
     <section className="space-y-8">
