@@ -211,8 +211,11 @@ def test_real_orchestrator_end_to_end(tmp_path, monkeypatch):
                     if req["id"] not in answered:
                         answered.add(req["id"])
                         choice = (req.get("options") or ["ok"])[0]
-                        r = c.post(f"/api/runs/{rid}/decisions",
-                                   json={"request_id": req["id"], "choice": choice, "user": "tester"})
+                        body = {"request_id": req["id"], "choice": choice, "user": "tester"}
+                        if req.get("assignee"):   # expert_review: only the assigned expert answers
+                            body |= {"user": req["assignee"], "answers": {
+                                i["id"]: i["options"][0] for i in req.get("items", [])}}
+                        r = c.post(f"/api/runs/{rid}/decisions", json=body)
                         assert r.status_code == 200, r.text
             if status in ("done", "failed", "escalated"):
                 break

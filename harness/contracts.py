@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 def now_iso() -> str:
@@ -61,6 +61,10 @@ class EscalationRules(BaseModel):
     on_injection: bool = True                    # injection found in data -> show user
     confidence_threshold: float = 0.75           # below -> user review
     keywords: list[str] = []                     # free-text triggers, e.g. "lawyer", "injured"
+    # expert in the loop (only used when experts are configured and the asking user is
+    # outside the use case / scope domain, see orchestrator._expert_gate)
+    expert_confidence_threshold: float = 0.6     # below -> the result needs an expert's judgement
+    expert_topics: list[str] = []                # e.g. "new database", "schema change"
 
 
 class OutputRules(BaseModel):
@@ -69,6 +73,27 @@ class OutputRules(BaseModel):
     require_sources: bool = True                 # every claim must cite source ids / queries
     rules: list[str] = []                        # natural-language rules checked by the checker
     rules_source: str | None = None              # optional knowledge source holding rules (e.g. guidelines)
+
+
+class ScopeSpec(BaseModel):
+    """A hard data scope: the ONLY tables / knowledge sources / tools a run may touch.
+    Enforced in code by the ToolProxy, never by prompt text."""
+    id: str
+    title: str
+    description: str = ""
+    data_sources: list[str]                      # table names (DataSource.name)
+    knowledge_sources: list[str] = []            # KnowledgeSource.name
+    tools: list[str] | None = None               # None = all tools the role may use
+    domain: str | None = None                    # business domain; default = use case domain
+
+
+class ExpertSpec(BaseModel):
+    """A human with domain knowledge who answers hard judgement questions."""
+    id: str                                      # user id the expert logs in with
+    name: str
+    domain: str
+    contact: str = ""
+    description: str = ""
 
 
 class UseCaseConfig(BaseModel):
@@ -86,6 +111,37 @@ class UseCaseConfig(BaseModel):
     output: OutputRules = OutputRules()
     escalation: EscalationRules = EscalationRules()
     example_questions: list[str] = []            # shown in UI only
+    scopes: list[ScopeSpec] = []                 # empty = everything in this config allowed
+    default_scope: str | None = None
+    domain: str | None = None                    # business domain; default = department
+    experts: list[ExpertSpec] = []
+    user_domains: dict[str, str] = {}            # user id -> domain (unknown = outside)
+
+    @model_validator(mode="after")
+    def _check_scopes(self) -> "UseCaseConfig":
+        tables = {d.name for d in self.data_sources}
+        ks = {k.name for k in self.knowledge_sources}
+        for sc in self.scopes:
+            bad = [t for t in sc.data_sources if t not in tables]
+            bad += [k for k in sc.knowledge_sources if k not in ks]
+            if bad:
+                raise ValueError(f"scope '{sc.id}' names unknown sources: {bad}")
+        if self.default_scope and not any(s.id == self.default_scope for s in self.scopes):
+            raise ValueError(f"default_scope '{self.default_scope}' is not a scope id")
+        return self
+
+    @property
+    def domain_id(self) -> str:
+        return self.domain or self.department
+
+    def scope(self, scope_id: str | None) -> "ScopeSpec | None":
+        return next((s for s in self.scopes if s.id == scope_id), None)
+
+    def scope_domain(self, scope: "ScopeSpec | None") -> str:
+        return (scope.domain if scope and scope.domain else None) or self.domain_id
+
+    def expert_for(self, domain: str) -> "ExpertSpec | None":
+        return next((e for e in self.experts if e.domain == domain), None)
 
 
 # --------------------------------------------------------------------------- #
@@ -176,6 +232,8 @@ class DecisionKind(str, Enum):
     conflict = "conflict"        # pick between contradicting sources
     review = "review"            # low confidence / failed checks -> accept or reject
     action = "action"            # approve an action (send email, ...)
+    scope_extension = "scope_extension"  # agent needs a table outside the hard scope
+    expert_review = "expert_review"      # batched hard questions for a domain expert
 
 
 class DecisionRequest(BaseModel):
@@ -187,6 +245,9 @@ class DecisionRequest(BaseModel):
     context: dict[str, Any] = {}                 # sources, conflict, check results
     allow_free_text: bool = True
     remember_option: bool = False                # offer "save as my knowledge"
+    assignee: str | None = None                  # only this user id may answer (experts)
+    audience: Literal["user", "expert"] = "user"
+    items: list[dict[str, Any]] = []             # expert_review: [{id, key, question, options, context}]
 
 
 class Decision(BaseModel):
@@ -197,6 +258,7 @@ class Decision(BaseModel):
     promote_to: Scope | None = None              # explicit promotion (department/general)
     user: str = "demo-user"
     comment: str | None = None
+    answers: dict[str, str] = {}                 # expert_review: item id -> answer
     at: str = Field(default_factory=now_iso)
 
 
@@ -239,6 +301,7 @@ class RunStatus(str, Enum):
     created = "created"
     clarifying = "clarifying"
     waiting = "waiting_for_user"
+    waiting_expert = "waiting_for_expert"
     planning = "planning"
     executing = "executing"
     checking = "checking"
@@ -259,6 +322,8 @@ EventType = Literal[
     "injection.detected",
     "knowledge.read", "knowledge.conflict", "knowledge.written", "knowledge.promoted",
     "decision.requested", "decision.received",
+    "scope.selected", "scope.extended",          # hard data scope
+    "expert.routed", "knowledge.reused",         # expert in the loop
     "check.result", "confidence",
     "action.executed",
     "result",

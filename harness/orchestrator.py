@@ -1,6 +1,9 @@
 """The harness orchestrator: runs the role pipeline, asks the human, keeps the log.
 
-clarifier -> (conflict + clarify decisions) -> planner -> executor -> checker
+(scope selection -> hard scope on the proxy) -> clarifier -> (conflict + clarify decisions)
+-> planner -> executor -> checker   [after each: scope_extension decision if a tool call was
+blocked as out of scope; allow -> extend + rerun that step once]
+-> expert gate (one batched expert_review for hard questions, see _expert_gate)
 -> (review decision if confidence low / checks fail / escalation triggers)
 -> result -> (action decisions) -> actor
 
@@ -11,6 +14,7 @@ issues become open points.
 from __future__ import annotations
 
 import inspect
+import json
 import re
 import threading
 import traceback
@@ -23,12 +27,23 @@ from .agents import actor, checker, clarifier, executor, planner
 from .agents.base import AgentContext
 from .audit import AuditLog
 from .contracts import (CheckResult, CheckStatus, Decision, DecisionKind, DecisionRequest, Event,
-                        Role, RunResult, RunStatus, Scope, UseCaseConfig)
+                        ExpertSpec, Role, RunResult, RunStatus, Scope, ScopeSpec, UseCaseConfig)
+from .knowledge import norm_key
 
 REVIEW_ACCEPT = "Accept with open points"
 REVIEW_REJECT = "Reject"
 ACTION_APPROVE = "Approve"
 ACTION_REJECT = "Reject"
+SCOPE_ALLOW = "Allow once"
+SCOPE_DENY = "Deny"
+EXPERT_SEND = "Send answers"
+YES, NO = "Yes", "No"
+
+
+def _opt(i: int, text: str, n: int = 64) -> str:
+    """Short, unique option label for an expert row: '#1 <start of the text>'."""
+    t = " ".join(str(text).split())
+    return f"#{i + 1} " + (t if len(t) <= n else t[: n - 1] + "…")
 
 
 class DecisionTimeout(RuntimeError):
@@ -57,6 +72,8 @@ class _Run:
         self.outcome: str | None = None
         self.error: str | None = None
         self.thread: threading.Thread | None = None
+        self.scope: ScopeSpec | None = None
+        self.routing: dict = {}
 
 
 class Orchestrator:
@@ -147,6 +164,17 @@ class Orchestrator:
                 raise ValueError(f"choice must be one of {req.options}")
             if d.request_id in run.answers:
                 raise ValueError(f"decision {d.request_id} was already answered")
+            if req.assignee and d.user != req.assignee:
+                raise ValueError(f"decision {d.request_id} is assigned to {req.assignee}; "
+                                      f"{d.user} may not answer it")
+            if req.kind == DecisionKind.expert_review:
+                ids = {str(i["id"]) for i in req.items}
+                extra = set(d.answers) - ids
+                missing = [i for i in ids if not str(d.answers.get(i) or "").strip()]
+                if extra:
+                    raise ValueError(f"unknown question id(s): {sorted(extra)}")
+                if missing:
+                    raise ValueError(f"please answer every question (missing: {sorted(missing)})")
             run.answers[d.request_id] = d
             run.cond.notify_all()
         return True
@@ -169,9 +197,29 @@ class Orchestrator:
             "injection_hits": st.get("injection_hits", []),
             "keyword_hits": st.get("keyword_hits", []),
             "blocked_tools": st.get("blocked_tools", []), "error": run.error,
+            "scope": st.get("scope_info"), "routing": run.routing,
+            "scope_denied": st.get("scope_denied", []),
+            "expert_answers": st.get("expert_answers", []),
+            "waiting_for_expert": next(({"expert": r.assignee, **(r.context.get("expert") or {}),
+                                         "questions": len(r.items)} for r in run.pending.values()
+                                        if r.audience == "expert" and r.id not in run.answers), None),
             "model": getattr(self._llm, "model", None),
             "offline": bool(getattr(self._llm, "offline", False)),
         }
+
+    def inbox(self, user: str) -> list[dict]:
+        """Pending decisions this user must answer, across active runs: requests assigned to
+        them (experts) and unassigned requests of runs they started."""
+        out = []
+        for run in list(self._runs.values()):
+            with run.cond:
+                reqs = [r for r in run.pending.values() if r.id not in run.answers]
+            for r in reqs:
+                if r.assignee == user or (r.assignee is None and run.user == user):
+                    out.append({**r.model_dump(mode="json"), "usecase": run.cfg.id,
+                                "usecase_title": run.cfg.title, "run_question": run.question,
+                                "asked_by": run.user, "run_created_at": run.created_at})
+        return sorted(out, key=lambda r: r["run_created_at"], reverse=True)
 
     def list_runs(self) -> list[dict]:
         out, seen = [], set()
@@ -235,10 +283,23 @@ class Orchestrator:
             for r in requests:
                 run.pending[r.id] = r
         for r in requests:
-            self._emit(run, "decision.requested", f"Your decision is needed: {r.question}",
-                       r.model_dump(mode="json"))
-        self._status(run, RunStatus.waiting,
-                     f"Waiting for your decision ({len(requests)} open question(s)).")
+            if r.audience == "expert":
+                ex = r.context.get("expert") or {}
+                summary = (f"Sent to expert {ex.get('name', r.assignee)} ({ex.get('domain', '?')}): "
+                           f"{len(r.items)} question(s), one batched request.")
+            else:
+                summary = f"Your decision is needed: {r.question}"
+            self._emit(run, "decision.requested", summary, r.model_dump(mode="json"))
+        experts = [r for r in requests if r.audience == "expert"]
+        if experts:
+            ex = experts[0].context.get("expert") or {}
+            n = sum(len(r.items) for r in experts)
+            self._status(run, RunStatus.waiting_expert,
+                         f"Waiting for expert {ex.get('name', experts[0].assignee)} "
+                         f"({ex.get('domain', '?')}): {n} question(s).")
+        else:
+            self._status(run, RunStatus.waiting,
+                         f"Waiting for your decision ({len(requests)} open question(s)).")
         if self.auto_decide is not None:
             for r in requests:
                 d = self.auto_decide(r)
@@ -247,7 +308,8 @@ class Orchestrator:
                 if isinstance(d, str):
                     d = Decision(request_id=r.id, run_id=run.id, choice=d, user=run.user)
                 elif isinstance(d, dict):
-                    d = Decision(**{"request_id": r.id, "run_id": run.id, "user": run.user, **d})
+                    d = Decision(**{"request_id": r.id, "run_id": run.id,
+                                    "user": r.assignee or run.user, **d})
                 self.submit_decision(d)
         ids = [r.id for r in requests]
         with run.cond:
@@ -303,12 +365,41 @@ class Orchestrator:
 
         # ---- clarify + human decisions
         self._status(run, RunStatus.clarifying, "Clarifying the question and checking knowledge.")
+        if cfg.scopes:
+            self._select_scope(run, ctx)
+        self._routing(run, ctx)
         cl = clarifier.run(ctx)
         ctx.state.update(interpretation=cl["interpretation"], assumptions=cl["assumptions"],
                          ambiguities=cl["ambiguities"],
                          relevant_knowledge_ids=cl["relevant_knowledge_ids"])
         ctx.state["decisions"].extend(cl.get("applied_decisions", []))
         reqs = cl["decision_requests"]
+        ctx.state.setdefault("expert_items", [])
+        if run.routing.get("to_expert"):
+            # a knowledge conflict this user cannot judge goes to the domain expert instead
+            deferred = [r for r in reqs if r.kind == DecisionKind.conflict]
+            reqs = [r for r in reqs if r.kind != DecisionKind.conflict]
+            for r in deferred:
+                c = cl["conflicts"][r.context["conflict_id"]]
+                ctx.state["expert_items"].append({
+                    "id": f"q{len(ctx.state['expert_items']) + 1}", "kind": "conflict",
+                    "key": c.key, "conflict_id": c.id,
+                    "question": f"The sources disagree on \"{c.key}\". Which one applies?",
+                    "options": [_opt(i, e.text) for i, e in enumerate(c.entries)],
+                    "context": {"entries": [{"option": _opt(i, e.text), "text": e.text,
+                                             "source": e.source, "status": e.status,
+                                             "id": e.id} for i, e in enumerate(c.entries)]}})
+                ctx.state["decisions"].append({
+                    "kind": "conflict", "key": c.key, "conflict_id": c.id, "pending_expert": True,
+                    "choice": "PENDING: a domain expert decides this definition; until then "
+                              "state your assumption explicitly"})
+            if deferred:
+                self._emit(run, "agent.message",
+                           f"{len(deferred)} knowledge conflict(s) will be decided by expert "
+                           f"{run.routing['expert_name']} ({run.routing['domain']}), not by "
+                           f"{run.user} (outside the domain).",
+                           {"conflicts": [r.context.get("key") for r in deferred],
+                            "routing": run.routing})
         answers = self._ask(run, reqs)
         for r in reqs:
             self._apply_decision(run, ctx, r, answers[r.id], cl)
@@ -319,10 +410,10 @@ class Orchestrator:
                       {"interpretation": ctx.state["interpretation"],
                        "decisions": ctx.state["decisions"]})
         self._status(run, RunStatus.planning, "Planning the steps.")
-        ctx.state["plan"] = planner.run(ctx)
+        ctx.state["plan"] = self._step(run, ctx, Role.planner, planner.run)
         self._handoff(run, Role.planner, Role.executor, "Planner hands the plan to the Executor.")
         self._status(run, RunStatus.executing, "Executing the plan on the data.")
-        ctx.state["result"] = executor.run(ctx)
+        ctx.state["result"] = self._step(run, ctx, Role.executor, executor.run)
         self._scan_keywords(ctx, ctx.state["result"])
 
         # ---- independent check
@@ -331,24 +422,34 @@ class Orchestrator:
                       "to the independent Checker.",
                       {"claims": len(ctx.state["result"].get("claims", []))})
         self._status(run, RunStatus.checking, "Independently checking the result.")
-        chk = checker.run(ctx)
-        run.checks, run.confidence = chk["checks"], chk["confidence"]
-        for c in run.checks:
-            self._emit(run, "check.result", f"Check {c['name']}: {c['status']} - {c['detail']}",
-                       c, role=Role.checker)
-        self._emit(run, "confidence", f"Confidence {run.confidence:.0%} (computed from the "
-                   "checks, not from the model's self-assessment).",
-                   {"confidence": run.confidence,
-                    "threshold": cfg.escalation.confidence_threshold}, role=Role.checker)
+        self._check(run, ctx)
+
+        # ---- expert in the loop (one batched request per run, only for hard questions)
+        release = self._expert_gate(run, ctx)
 
         # ---- review escalation
         result = RunResult.model_validate(ctx.state["result"])
         for b in ctx.state.get("blocked_tools", []):
             result.open_points.append(f"Tool '{b['tool']}' was blocked for {b['role']}: "
                                       f"{b.get('reason')}")
+        for den in ctx.state.get("scope_denied", []):
+            result.open_points.append(
+                f"Access to {', '.join(den['tables'])} (outside scope '{den['scope']}') was "
+                f"denied by {den['by']}; the answer does not use that data. Requested because: "
+                f"{den['why']}")
+        for a in ctx.state.get("expert_answers", []):
+            result.assumptions.append(f"Expert {a['by']}: {a['question']} -> {a['answer']}"
+                                      + (" (reused earlier answer)" if a.get("reused") else ""))
         reasons = self._escalation_reasons(run, ctx)
         run.outcome = "accepted"
-        if reasons:
+        if release is not None:
+            ok = release["verdict"] != "no"
+            run.outcome = ("accepted_with_open_points" if reasons else "accepted") if ok \
+                else "rejected"
+            result.open_points.extend(f"Review reason: {r}" for r in reasons)
+            result.open_points.append(f"Release decided by expert {release['by']}: "
+                                      f"{release['answer']}")
+        elif reasons:
             req = DecisionRequest(
                 id=f"dec-{uuid.uuid4().hex[:8]}", run_id=run.id, kind=DecisionKind.review,
                 question="The result needs your review before it is final. Accept it with the "
@@ -391,6 +492,290 @@ class Orchestrator:
         self._emit(run, "run.finished", f"Run finished ({run.outcome}).",
                    {"status": final.value, "outcome": run.outcome,
                     "confidence": run.confidence})
+
+    # ------------------------------------------------------------------ hard scope
+    def _select_scope(self, run: _Run, ctx: AgentContext) -> None:
+        cfg = run.cfg
+        sel = clarifier.select_scope(ctx)
+        scope, method = sel["scope"], sel["method"]
+        if scope is None:
+            order = sorted(cfg.scopes, key=lambda s: s.id != cfg.default_scope)
+            req = DecisionRequest(
+                id=f"dec-{uuid.uuid4().hex[:8]}", run_id=run.id, kind=DecisionKind.clarify,
+                question="Which data scope does your request belong to? The agents will only "
+                         "be able to read the data of that scope.",
+                options=[s.title for s in order],
+                context={"scope_choice": True, "why": sel.get("why"),
+                         "scopes": [{"title": s.title, "description": s.description,
+                                     "tables": ", ".join(s.data_sources)} for s in order]},
+                allow_free_text=False)
+            d = self._ask(run, [req])[req.id]
+            scope = next(s for s in cfg.scopes if s.title == d.choice)
+            method = f"chosen by {d.user}"
+            ctx.state["decisions"].append({"kind": "scope", "decision_id": req.id,
+                                           "choice": scope.id, "user": d.user})
+            self._emit(run, "decision.received", f"You chose the data scope \"{scope.title}\".",
+                       {"request": req.model_dump(mode="json"),
+                        "decision": d.model_dump(mode="json")})
+        if hasattr(ctx.proxy, "set_scope"):
+            ctx.proxy.set_scope(scope)
+        run.scope = scope
+        ctx.state["scope_info"] = {
+            "id": scope.id, "title": scope.title, "description": scope.description,
+            "tables": list(scope.data_sources), "knowledge_sources": list(scope.knowledge_sources),
+            "tools": scope.tools, "domain": cfg.scope_domain(scope), "selected_by": method,
+            "extended": []}
+        self._emit(run, "scope.selected",
+                   f"Scope: {scope.title} – access limited to tables "
+                   f"{', '.join(scope.data_sources)}",
+                   {**ctx.state["scope_info"], "scores": sel.get("scores"), "why": sel.get("why")},
+                   role=Role.clarifier)
+
+    def _routing(self, run: _Run, ctx: AgentContext) -> None:
+        """Who answers hard judgement questions. Rule (code, not prompt):
+        the expert of the scope's domain - if one is configured and the asking user's domain
+        differs from it (unknown users count as outside). Otherwise the asking user."""
+        cfg = run.cfg
+        domain = cfg.scope_domain(run.scope)
+        user_domain = cfg.user_domains.get(run.user)
+        expert = cfg.expert_for(domain)
+        in_domain = user_domain is not None and user_domain == domain
+        run.routing = {"domain": domain, "user": run.user, "user_domain": user_domain,
+                       "in_domain": in_domain, "to_expert": bool(expert) and not in_domain,
+                       "expert": expert.id if expert else None,
+                       "expert_name": expert.name if expert else None}
+        ctx.state["routing"] = run.routing
+
+    def _step(self, run: _Run, ctx: AgentContext, role: Role, fn: Callable) -> Any:
+        """Run one role; if it hit the hard scope, ask the user and rerun it once if allowed."""
+        out = fn(ctx)
+        if self._scope_gate(run, ctx, role):
+            self._handoff(run, None, role, f"Scope extended: the {role.value} runs its step "
+                          "again with the additional table(s).")
+            out = fn(ctx)
+            self._scope_gate(run, ctx, role)   # later requests: decided, but no second rerun
+        return out
+
+    def _scope_gate(self, run: _Run, ctx: AgentContext, role: Role) -> bool:
+        take = getattr(ctx.proxy, "take_scope_requests", None)
+        reqs = take() if callable(take) else []
+        if not reqs:
+            return False
+        scope = run.scope
+        tables = sorted({r["table"] for r in reqs})
+        why = "; ".join(dict.fromkeys(r["why"] for r in reqs))
+        req = DecisionRequest(
+            id=f"dec-{uuid.uuid4().hex[:8]}", run_id=run.id, kind=DecisionKind.scope_extension,
+            question=f"The agent needs access to {', '.join(tables)} (outside scope "
+                     f"'{scope.title if scope else '?'}') because the {why[:400]}. Allow?",
+            options=[SCOPE_ALLOW, SCOPE_DENY],
+            context={"tables": tables, "scope": scope.id if scope else None,
+                     "scope_title": scope.title if scope else None, "step": role.value,
+                     "requests": reqs},
+            allow_free_text=False)
+        d = self._ask(run, [req])[req.id]
+        allowed = d.choice == SCOPE_ALLOW
+        self._emit(run, "decision.received",
+                   f"Scope extension for {', '.join(tables)} "
+                   f"{'allowed once' if allowed else 'denied'} by {d.user}.",
+                   {"request": req.model_dump(mode="json"), "decision": d.model_dump(mode="json")})
+        ctx.state["decisions"].append({"kind": "scope_extension", "decision_id": req.id,
+                                       "choice": d.choice, "tables": tables, "user": d.user})
+        self._status(run, {Role.planner: RunStatus.planning, Role.checker: RunStatus.checking}
+                     .get(role, RunStatus.executing), f"Continuing the {role.value} step.")
+        if not allowed:
+            ctx.proxy.deny_scope(tables)
+            ctx.state.setdefault("scope_denied", []).append(
+                {"tables": tables, "scope": scope.title if scope else None, "by": d.user,
+                 "why": why[:400], "decision_id": req.id})
+            return False
+        ctx.proxy.extend_scope(tables)
+        info = ctx.state.get("scope_info") or {}
+        info.setdefault("extended", []).extend(t for t in tables if t not in info["extended"])
+        info["tables"] = sorted(set(info.get("tables", [])) | set(tables))
+        # the blocks that led to the extension are resolved; they are no open points anymore
+        ctx.state["blocked_tools"] = [
+            b for b in ctx.state.get("blocked_tools", [])
+            if not (str(b.get("reason") or "").startswith("out of scope")
+                    and any(t in str(b.get("reason")) for t in tables))]
+        self._emit(run, "scope.extended",
+                   f"Scope extended for this run by {d.user}: +{', '.join(tables)} "
+                   f"(scope '{scope.title if scope else '?'}').",
+                   {"tables": tables, "scope": scope.id if scope else None, "by": d.user,
+                    "decision_id": req.id, "all_tables": info.get("tables")})
+        return True
+
+    def _check(self, run: _Run, ctx: AgentContext) -> None:
+        chk = self._step(run, ctx, Role.checker, checker.run)
+        run.checks, run.confidence = chk["checks"], chk["confidence"]
+        for c in run.checks:
+            self._emit(run, "check.result", f"Check {c['name']}: {c['status']} - {c['detail']}",
+                       c, role=Role.checker)
+        self._emit(run, "confidence", f"Confidence {run.confidence:.0%} (computed from the "
+                   "checks, not from the model's self-assessment).",
+                   {"confidence": run.confidence,
+                    "threshold": run.cfg.escalation.confidence_threshold}, role=Role.checker)
+
+    # ------------------------------------------------------------------ expert in the loop
+    def _expert_items(self, run: _Run, ctx: AgentContext) -> list[dict]:
+        """Hard judgement questions of this run (only those that need someone with domain
+        knowledge). Conflicts were collected by the clarifier stage already."""
+        esc, st, routing = run.cfg.escalation, ctx.state, run.routing
+        items = list(st.get("expert_items", []))
+
+        def add(kind: str, question: str, key: str, context: dict, options=None):
+            if any(norm_key(i["key"]) == norm_key(key) for i in items):
+                return
+            items.append({"id": f"q{len(items) + 1}", "kind": kind, "key": key,
+                          "question": question, "options": options or [YES, NO],
+                          "context": context})
+
+        plan, result = st.get("plan") or {}, st.get("result") or {}
+        for q in list(plan.get("expert_questions") or []) + list(
+                result.get("expert_questions") or []):
+            add("question", q, q, {"asked_by": "agent", "question_of_user": run.question})
+        if routing.get("to_expert"):
+            places = [("request", run.question),
+                      ("plan", " ".join(str(x.get("goal", "")) + " " + str(x.get("why", ""))
+                                        for x in plan.get("steps", []) if isinstance(x, dict))),
+                      ("proposed actions", json.dumps(result.get("proposed_actions") or [],
+                                                      ensure_ascii=False, default=str))]
+            for kw in esc.expert_topics:
+                for where, text in places:
+                    m = re.search(re.escape(kw), text or "", re.I)
+                    if not m:
+                        continue
+                    snippet = text[max(0, m.start() - 80): m.end() + 80].strip()
+                    add("topic", f"The {where} involves \"{kw}\". Is this approach correct "
+                                 f"and acceptable in the {routing['domain']} domain?",
+                        f"topic {kw}: {run.question}", {"keyword": kw, "where": where,
+                                                        "found_in": snippet,
+                                                        "question_of_user": run.question})
+                    break
+            thr = esc.expert_confidence_threshold
+            if run.confidence is not None and run.confidence < thr:
+                claims = [{"text": c.get("text"), "value": c.get("value"),
+                           "sources": c.get("sources")} for c in result.get("claims", [])][:6]
+                add("release", f"Confidence is only {run.confidence:.0%} (below {thr:.0%}). "
+                               "Is the result plausible enough to release to the user?",
+                    f"release: {run.question}",
+                    {"confidence": run.confidence, "claims": claims,
+                     "failed_checks": [c["name"] for c in run.checks
+                                       if c["status"] in ("fail", "warn")],
+                     "answer_preview": str(result.get("answer") or "")[:600]})
+        return items
+
+    def _expert_gate(self, run: _Run, ctx: AgentContext) -> dict | None:
+        """Ask ONE batched question set; reuse earlier expert answers; rerun the executor once
+        if the answers change its basis. Returns the release verdict (or None)."""
+        items = self._expert_items(run, ctx)
+        if not items:
+            return None
+        routing = run.routing
+        to_expert = bool(routing.get("to_expert"))
+        cfg, st = run.cfg, ctx.state
+        expert = cfg.expert_for(routing["domain"]) if to_expert else None
+        domain = routing["domain"]
+        answered: list[tuple[dict, str, str, bool]] = []   # item, answer, by, reused
+        open_items = []
+        for it in items:
+            prev = None
+            finder = getattr(self.hub, "expert_answer", None)
+            if callable(finder):
+                with self._hub_lock:
+                    prev = finder(it["key"], domain)
+            if prev is not None:
+                ans = prev.meta.get("answer") or prev.text
+                self._emit(run, "knowledge.reused",
+                           f"Expert {prev.created_by} already answered \"{it['question'][:120]}\": "
+                           f"{ans} – reused, not asked again.",
+                           {"knowledge_id": prev.id, "key": prev.key, "answer": ans,
+                            "expert": prev.created_by, "version": prev.version})
+                answered.append((it, ans, prev.created_by, True))
+            else:
+                open_items.append(it)
+        if open_items:
+            if to_expert:
+                self._emit(run, "expert.routed",
+                           f"{run.user} is outside the domain '{domain}' "
+                           f"({routing.get('user_domain') or 'unknown domain'}): "
+                           f"{len(open_items)} hard question(s) go to expert {expert.name}, "
+                           "batched into one request.",
+                           {"routing": routing, "items": [i["kind"] for i in open_items],
+                            "rule": "expert if user domain != use-case/scope domain AND a hard "
+                                    "judgement (conflict, low confidence, expert topic, agent "
+                                    "question)"})
+            req = DecisionRequest(
+                id=f"dec-{uuid.uuid4().hex[:8]}", run_id=run.id, kind=DecisionKind.expert_review,
+                question=(f"{len(open_items)} question(s) on \"{run.question}\" "
+                          f"(asked by {run.user})" if to_expert
+                          else f"The agent has {len(open_items)} question(s) for you."),
+                options=[EXPERT_SEND], allow_free_text=False,
+                assignee=expert.id if expert else None,
+                audience="expert" if expert else "user", items=open_items,
+                context={"expert": {"id": expert.id, "name": expert.name, "domain": expert.domain,
+                                    "contact": expert.contact} if expert else None,
+                         "asked_by": run.user, "usecase": cfg.title,
+                         "scope": (st.get("scope_info") or {}).get("title"),
+                         "domain": domain})
+            d = self._ask(run, [req])[req.id]
+            who = expert.name if expert else d.user
+            self._emit(run, "decision.received",
+                       f"{'Expert ' + who if expert else who} answered {len(open_items)} "
+                       "question(s).", {"request": req.model_dump(mode="json"),
+                                        "decision": d.model_dump(mode="json")})
+            for it in open_items:
+                ans = str(d.answers.get(it["id"]) or "").strip()
+                answered.append((it, ans, d.user, False))
+                if not expert:
+                    continue
+                text = self._item_answer_text(it, ans)
+                with self._hub_lock:
+                    entry = self.hub.record_expert_answer(
+                        it["key"], text, expert=d.user, domain=domain, run_id=run.id,
+                        reason=f"Expert answer by {expert.name} in run {run.id}"
+                               + (f": {d.comment}" if d.comment else ""),
+                        meta={"question": it["question"], "answer": ans, "item_kind": it["kind"],
+                              "usecase": cfg.id, "asked_by": run.user})
+                self._emit(run, "knowledge.written",
+                           f"Expert answer saved as {domain} knowledge (v{entry.version}): "
+                           f"{it['key'][:80]} -> {text[:160]}", entry.model_dump(mode="json"))
+        release, rerun = None, False
+        for it, ans, by, reused in answered:
+            st.setdefault("expert_answers", []).append(
+                {"question": it["question"], "answer": ans, "by": by, "kind": it["kind"],
+                 "key": it["key"], "reused": reused})
+            if it["kind"] == "release":
+                release = {"verdict": "no" if ans.lower().startswith(NO.lower()) else "yes",
+                           "answer": ans, "by": by}
+            elif it["kind"] == "conflict":
+                text = self._item_answer_text(it, ans)
+                for rec in st["decisions"]:
+                    if rec.get("conflict_id") == it.get("conflict_id") and rec.get("pending_expert"):
+                        rec.update(choice=text, pending_expert=False, decided_by=by)
+                rerun = True
+            else:
+                rerun = True
+        if rerun:
+            self._handoff(run, None, Role.executor, "Expert answers are binding: the Executor "
+                          "recomputes the result with them, then the Checker checks again.",
+                          {"expert_answers": st.get("expert_answers")})
+            self._status(run, RunStatus.executing, "Recomputing with the expert's answers.")
+            st["result"] = self._step(run, ctx, Role.executor, executor.run)
+            self._scan_keywords(ctx, st["result"])
+            self._status(run, RunStatus.checking, "Checking the recomputed result.")
+            self._check(run, ctx)
+        return release
+
+    @staticmethod
+    def _item_answer_text(it: dict, ans: str) -> str:
+        if it["kind"] == "conflict":
+            for e in it["context"].get("entries", []):
+                if ans.startswith(e["option"]):
+                    rest = ans[len(e["option"]):].strip(" :-–")
+                    return e["text"] + (f" (comment: {rest})" if rest else "")
+            return ans
+        return ans
 
     def _apply_decision(self, run: _Run, ctx: AgentContext, req: DecisionRequest,
                         d: Decision, cl: dict) -> None:
@@ -544,6 +929,11 @@ class Orchestrator:
                 st["decisions"].append(d.get("decision"))
             elif ev.type == "check.result":
                 st["checks"].append(d)
+            elif ev.type == "scope.selected":
+                st["scope"] = {k: d.get(k) for k in ("id", "title", "description", "tables",
+                                                     "knowledge_sources", "domain", "selected_by")}
+            elif ev.type == "scope.extended" and st.get("scope"):
+                st["scope"]["tables"] = d.get("all_tables") or st["scope"]["tables"]
             elif ev.type == "confidence":
                 st["confidence"] = d.get("confidence")
             elif ev.type == "injection.detected":

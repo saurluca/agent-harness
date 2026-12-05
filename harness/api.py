@@ -284,6 +284,7 @@ class DecisionBody(BaseModel):
     promote_to: Scope | None = None
     user: str = "demo-user"
     comment: str | None = None
+    answers: dict[str, str] = {}               # expert_review: question id -> answer
 
 
 @app.post("/api/runs/{run_id}/decisions")
@@ -293,6 +294,15 @@ def post_decision(run_id: str, body: DecisionBody):
     d = Decision(run_id=run_id, **body.model_dump())
     _call(get_orchestrator().submit_decision, d)
     return {"ok": True, "decision": d.model_dump(mode="json")}
+
+
+@app.get("/api/inbox")
+def inbox(user: str = "demo-user"):
+    """Pending decisions assigned to `user` (experts) or of runs `user` started, across runs."""
+    fn = getattr(get_orchestrator(), "inbox", None)
+    if not callable(fn):
+        return []
+    return _plain(_call(fn, user))
 
 
 @app.get("/api/runs/{run_id}/log")

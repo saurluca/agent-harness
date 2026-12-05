@@ -1,97 +1,16 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent Harness</title>
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="/ui/style.css">
-</head>
-<body>
-<header class="topbar">
-  <div class="brand">
-    <span class="logo" aria-hidden="true"></span>
-    <span class="brand-name">Agent Harness</span>
-  </div>
-  <label class="uc-picker">
-    <span class="muted small">Use case</span>
-    <select id="ucSelect" aria-label="Use case"></select>
-  </label>
-  <div class="spacer"></div>
-  <label class="user-field">
-    <span class="muted small">User</span>
-    <input id="userInput" value="demo-user" spellcheck="false" aria-label="User id">
-  </label>
-  <span id="llmBadge" class="badge neutral" title="LLM mode">LLM: …</span>
-  <span id="integrityBadge" class="badge neutral hidden" title="Audit log hash chain">Log: –</span>
-</header>
-
-<main class="layout">
-  <!-- Left: ask + history -->
-  <aside class="col left">
-    <section class="card">
-      <h2>Ask</h2>
-      <p id="ucDescription" class="muted small"></p>
-      <form id="askForm">
-        <textarea id="questionInput" rows="4" placeholder="Describe your task or question…"></textarea>
-        <button type="submit" class="btn primary block" id="askBtn">Start run <kbd>⌘↵</kbd></button>
-        <div class="muted small examples-label">Examples from the use-case config</div>
-        <div id="examples" class="chips"></div>
-      </form>
-    </section>
-    <section class="card grow">
-      <div class="row between"><h2>Runs</h2><button class="btn ghost small" id="refreshRuns" title="Refresh">Refresh</button></div>
-      <ul id="runList" class="run-list"></ul>
-    </section>
-  </aside>
-
-  <!-- Center: run view -->
-  <section class="col center" id="runView">
-    <div id="emptyState" class="empty">
-      <h1>What should the agent do?</h1>
-      <p class="muted">Pick a use case, ask a question, and follow every step: who did what, why, which data was used, what was checked and what is still open.</p>
-    </div>
-    <div id="runContent" class="hidden">
-      <div class="card run-head">
-        <div class="row between">
-          <div>
-            <div class="muted small" id="runMeta"></div>
-            <h1 id="runQuestion" class="run-question"></h1>
-          </div>
-          <span id="runStatus" class="pill"></span>
-        </div>
-        <ol id="stepper" class="stepper"></ol>
-      </div>
-      <div id="banners"></div>
-      <div id="decisions"></div>
-      <div id="resultArea"></div>
-    </div>
-  </section>
-
-  <!-- Right: timeline / knowledge -->
-  <aside class="col right">
-    <div class="tabs" role="tablist">
-      <button class="tab active" data-tab="timeline" role="tab">Timeline</button>
-      <button class="tab" data-tab="knowledge" role="tab">Knowledge</button>
-    </div>
-    <section id="tab-timeline" class="card grow tabpanel">
-      <div class="row between">
-        <div class="seg" role="group" aria-label="Timeline view">
-          <button class="seg-btn active" data-view="user">User view</button>
-          <button class="seg-btn" data-view="tech">Technical view</button>
-        </div>
-        <button class="btn ghost small" id="exportBtn" disabled>Export audit log</button>
-      </div>
-      <ol id="timeline" class="timeline"></ol>
-    </section>
-    <section id="tab-knowledge" class="card grow tabpanel hidden">
-      <div class="row between"><h2>Knowledge</h2><button class="btn ghost small" id="refreshKnowledge">Refresh</button></div>
-      <p class="muted small">What the agents may rely on. Your own entries are private until you promote them.</p>
-      <div id="knowledgeList"></div>
-    </section>
-  </aside>
-</main>
-<div id="toast" class="toast hidden" role="alert"></div>
-<script src="/ui/app.js"></script>
-</body>
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/ui/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Agent Harness</title>
+    <script type="module" crossorigin src="/ui/app.js"></script>
+    <link rel="stylesheet" crossorigin href="/ui/style.css">
+  </head>
+  <body>
+    <noscript>Agent Harness needs JavaScript.</noscript>
+    <div id="root"></div>
+  </body>
 </html>

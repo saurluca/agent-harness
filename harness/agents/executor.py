@@ -19,7 +19,11 @@ Rules:
   useful, list it in proposed_actions; a human must approve it.
 - The answer is markdown for a business user: the result first, then the definition used,
   the filters, the data sources, data quality handling, assumptions and open points.
-Return JSON: {"answer": str, "claims": [{"text": str, "value": any, "sources": [str],
+- Only tables of the current data scope are available; blocked tables are decided by a human.
+- If a hard domain judgement is needed that data and knowledge cannot settle, add short yes/no
+  questions to expert_questions (rarely) and state your assumption meanwhile.
+- If expert_answers are given, they are binding like user decisions.
+Return JSON: {"expert_questions": [str], "answer": str, "claims": [{"text": str, "value": any, "sources": [str],
 "query": str}], "assumptions": [str], "open_points": [str], "drafts": [{"id": str, ...}],
 "proposed_actions": [{"action": str, "args": {}, "why": str, "draft_id": str}]}"""
 
@@ -60,6 +64,8 @@ def run(ctx: AgentContext) -> dict:
                       "assumptions": s.get("assumptions", []),
                       "user_decisions": s.get("decisions", []),
                       "plan": s.get("plan", {}),
+                      "data_scope": s.get("scope_info"),
+                      "expert_answers": s.get("expert_answers", []),
                       "allowed_actions": [a.model_dump() for a in ctx.cfg.allowed_actions]})
     out = run_tool_loop(ctx, Role.executor, system_prompt(ROLE_TEXT, ctx.cfg), user_msg,
                         max_steps=16)
@@ -67,4 +73,7 @@ def run(ctx: AgentContext) -> dict:
     ctx.emit("agent.message", f"Executor: answer drafted with {len(res.claims)} claim(s), "
              f"{len(res.open_points)} open point(s), {len(res.drafts)} draft(s).",
              {"result": res.model_dump(mode="json"), "repairs": problems}, role=Role.executor)
-    return res.model_dump(mode="json")
+    out_d = res.model_dump(mode="json")
+    out_d["expert_questions"] = [str(x) for x in as_list(out.get("expert_questions"))
+                                 if str(x).strip()]
+    return out_d
