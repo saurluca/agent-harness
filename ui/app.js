@@ -217,6 +217,10 @@ async function openRun(id) {
   document.querySelectorAll("#runList li").forEach((li) => li.classList.remove("active"));
   setIntegrity("neutral", "Log: checking…");
   try { S.state = await api(`/api/runs/${encodeURIComponent(id)}`); } catch (e) { S.state = { id }; toast(e.message); }
+  const runUc = S.state.usecase || S.state.usecase_id;
+  if (runUc && S.usecases.some((u) => u.id === runUc) && (!S.uc || S.uc.id !== runUc)) {
+    $("#ucSelect").value = runUc; selectUsecase(runUc);   // keep the picker in sync with the opened run
+  }
   render();
   const es = new EventSource(`/api/runs/${encodeURIComponent(id)}/events`);
   S.es = es;
@@ -576,6 +580,11 @@ function init() {
   $("#ucSelect").addEventListener("change", (e) => selectUsecase(e.target.value));
   $("#askForm").addEventListener("submit", startRun);
   $("#questionInput").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) startRun(e); });
+  document.addEventListener("keydown", (e) => {
+    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    if (e.key === "/" && !typing) { e.preventDefault(); $("#questionInput").focus(); }
+    if (e.key === "Escape" && typing) document.activeElement.blur();
+  });
   $("#refreshRuns").addEventListener("click", loadRuns);
   $("#refreshKnowledge").addEventListener("click", loadKnowledge);
   $("#exportBtn").addEventListener("click", () => { if (S.runId) window.location.href = `/api/runs/${encodeURIComponent(S.runId)}/export`; });
