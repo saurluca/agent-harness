@@ -33,6 +33,6 @@ def run(ctx: AgentContext) -> dict:
             "sources": [str(x) for x in as_list(out.get("sources"))],
             "checks_to_run": [str(x) for x in as_list(out.get("checks_to_run"))],
             "expert_questions": [str(x) for x in as_list(out.get("expert_questions")) if str(x).strip()]}
-    ctx.emit("agent.message", f"Planner: {len(plan['steps'])}-step plan using "
-             f"{', '.join(plan['sources']) or 'no named sources'}.", plan, role=Role.planner)
+    ctx.emit("agent.message", f"Planner: plan ready ({len(plan['steps'])} step"
+             f"{'' if len(plan['steps']) == 1 else 's'}).", plan, role=Role.planner)
     return plan

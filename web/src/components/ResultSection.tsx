@@ -121,6 +121,19 @@ export function Draft({ draft }: { draft: Json }) {
   )
 }
 
+function Details({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground hover:text-zinc-200">
+        <ChevronRight className={cn("size-3.5 transition-transform", open && "rotate-90")} />
+        {open ? "Hide details" : "Show details (checks, sources, assumptions)"}
+      </CollapsibleTrigger>
+      <CollapsibleContent className="mt-5 space-y-8">{children}</CollapsibleContent>
+    </Collapsible>
+  )
+}
+
 export function ResultSection({ d }: { d: RunView }) {
   const r = d.result
   if (!r) return null
@@ -137,6 +150,7 @@ export function ResultSection({ d }: { d: RunView }) {
         >
           Result
         </SectionLabel>
+        {r.summary && <p className="mb-3 text-[16px] leading-relaxed font-medium text-zinc-50">{r.summary}</p>}
         <Markdown text={r.answer || ""} />
         {d.confidence && (
           <div className="mt-5">
@@ -145,22 +159,24 @@ export function ResultSection({ d }: { d: RunView }) {
         )}
       </div>
 
-      {!!checks.length && (
-        <div>
-          <SectionLabel right={<span className="text-[11.5px] text-muted-foreground">{summarize(checks)}</span>}>Checks</SectionLabel>
-          <div className="-mx-2">{checks.map((c) => <CheckRow key={c.name} c={c} />)}</div>
-        </div>
-      )}
-
-      {!!r.claims?.length && (
-        <div>
-          <SectionLabel>Sources per claim</SectionLabel>
-          <div className="-mx-2 rounded-lg">{r.claims.map((c, i) => <ClaimRow key={i} c={c} />)}</div>
-        </div>
-      )}
-
       <List title="Open points" items={r.open_points} />
-      <List title="Assumptions" items={r.assumptions} />
+      <Details>
+        {!!checks.length && (
+          <div>
+            <SectionLabel right={<span className="text-[11.5px] text-muted-foreground">{summarize(checks)}</span>}>Checks</SectionLabel>
+            <div className="-mx-2">{checks.map((c) => <CheckRow key={c.name} c={c} />)}</div>
+          </div>
+        )}
+
+        {!!r.claims?.length && (
+          <div>
+            <SectionLabel>Sources per claim</SectionLabel>
+            <div className="-mx-2 rounded-lg">{r.claims.map((c, i) => <ClaimRow key={i} c={c} />)}</div>
+          </div>
+        )}
+
+        <List title="Assumptions" items={r.assumptions} />
+      </Details>
 
       {!!r.drafts?.length && (
         <div>

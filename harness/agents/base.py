@@ -13,6 +13,18 @@ from typing import Any
 from ..contracts import Event, Role, ToolCall, UseCaseConfig
 from ..llm import LLM, extract_json
 
+# Shared output-style rule for every role and every use case. Anything a business user reads
+# (answers, questions, summaries, open points) must follow it.
+PLAIN_LANGUAGE = (
+    "WRITING STYLE for every text a person reads (answer, summary, questions, options, open "
+    "points, assumptions): write for a busy colleague who is not a data or IT expert. "
+    "Lead with the result in one or two short sentences. Use short sentences (max ~15 words) and "
+    "everyday words. No jargon, abbreviations or internal codes (table names, column names, ids, "
+    "SQL terms) unless the person needs them - then explain them in a few words. Prefer a short "
+    "list or a small table over long paragraphs. Keep only what helps the person decide or act; "
+    "technical detail belongs in claims/queries, not in the text."
+)
+
 PREAMBLE = (
     "You are one role inside an agent harness that answers business users' questions "
     "from their company data and knowledge.\n"
@@ -21,7 +33,8 @@ PREAMBLE = (
     "Only state what you derived from tool results or the provided context. If something "
     "is missing, unclear or of poor quality, say so explicitly - never hide it.\n"
     "Use only the tools you are given. When you are done, reply with ONLY one JSON object "
-    "(no prose around it) in the format requested."
+    "(no prose around it) in the format requested.\n"
+    f"{PLAIN_LANGUAGE}"
 )
 
 MAX_TOOL_CHARS = 15000

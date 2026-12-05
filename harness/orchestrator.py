@@ -347,8 +347,8 @@ class Orchestrator:
                     "offline": bool(getattr(llm, "offline", False)),
                     "config": cfg.model_dump(mode="json")})
         if getattr(llm, "offline", False):
-            self._emit(run, "agent.message", "Offline mode, no model: the pipeline runs with a "
-                       "deterministic stand-in and will not compute a real answer.",
+            self._emit(run, "agent.message", "Test mode without AI model: the steps run, but no "
+                       "real answer is calculated.",
                        {"offline": True})
         hub = self.hub
         with self._hub_lock:
@@ -470,8 +470,8 @@ class Orchestrator:
                 result.open_points.append(f"Reviewer comment: {d.comment}")
         run.result = result.model_dump(mode="json")
         self._emit(run, "result",
-                   f"Result {'rejected' if run.outcome == 'rejected' else 'ready'} "
-                   f"(confidence {run.confidence:.0%}, {len(result.open_points)} open point(s)).",
+                   (f"Result rejected." if run.outcome == 'rejected' else
+                    (result.summary or "Result ready.")),
                    {"result": run.result, "checks": run.checks, "confidence": run.confidence,
                     "outcome": run.outcome, "interpretation": ctx.state.get("interpretation"),
                     "decisions": ctx.state.get("decisions"),
@@ -611,8 +611,8 @@ class Orchestrator:
         for c in run.checks:
             self._emit(run, "check.result", f"Check {c['name']}: {c['status']} - {c['detail']}",
                        c, role=Role.checker)
-        self._emit(run, "confidence", f"Confidence {run.confidence:.0%} (computed from the "
-                   "checks, not from the model's self-assessment).",
+        self._emit(run, "confidence", f"Confidence {run.confidence:.0%}, based on the automatic "
+                   "checks.",
                    {"confidence": run.confidence,
                     "threshold": run.cfg.escalation.confidence_threshold}, role=Role.checker)
 
@@ -842,7 +842,7 @@ class Orchestrator:
         esc = run.cfg.escalation
         reasons = []
         if getattr(ctx.llm, "offline", False):
-            reasons.append("Offline mode, no model: no answer was computed or verified.")
+            reasons.append("Test mode without AI model: the answer was not calculated or checked.")
         if run.confidence is not None and run.confidence < esc.confidence_threshold:
             reasons.append(f"Confidence {run.confidence:.0%} is below the threshold "
                            f"{esc.confidence_threshold:.0%}.")

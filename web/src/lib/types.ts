@@ -96,6 +96,7 @@ export interface Claim {
 }
 
 export interface RunResult {
+  summary?: string
   answer: string
   claims?: Claim[]
   assumptions?: string[]
