@@ -24,7 +24,7 @@ from typing import Any, Callable
 from .contracts import Event, Role
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-DEFAULT_MODEL = "anthropic/claude-sonnet-4.5"
+DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash"
 OFFLINE_NOTE = "offline mode, no model"
 MAX_LOGGED_CHARS = 4000
 

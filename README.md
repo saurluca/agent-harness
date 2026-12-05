@@ -24,7 +24,7 @@ UI (generic)  ──>  Harness middleware (one shared core)                    �
 ```bash
 uv sync
 export OPENROUTER_API_KEY=...            # optional; without it the harness runs in a deterministic offline mode
-export HARNESS_MODEL=anthropic/claude-sonnet-4.5   # any OpenRouter model id
+export HARNESS_MODEL=deepseek/deepseek-v4.1-flash   # any OpenRouter model id
 uv run python -m harness.api                     # UI on http://localhost:8000
 ```
 
