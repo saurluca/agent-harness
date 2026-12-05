@@ -3,11 +3,12 @@ import { ArrowUp, CornerDownRight } from "lucide-react"
 import { useStore } from "@/lib/store"
 import { api } from "@/lib/api"
 import { Kbd } from "./bits"
+import { ModelPicker } from "./ModelPicker"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 
 export function NewRunView() {
-  const { uc, user, go, refreshRuns } = useStore()
+  const { uc, user, go, refreshRuns, model } = useStore()
   const [q, setQ] = useState("")
   const [busy, setBusy] = useState(false)
   const ref = useRef<HTMLTextAreaElement>(null)
@@ -17,7 +18,7 @@ export function NewRunView() {
     if (!uc || !q.trim() || busy) return
     setBusy(true)
     try {
-      const r = await api<{ run_id: string }>("/api/runs", { body: { usecase: uc.id, question: q.trim(), user } })
+      const r = await api<{ run_id: string }>("/api/runs", { body: { usecase: uc.id, question: q.trim(), user, model: model || undefined } })
       setQ("")
       refreshRuns()
       go({ view: "run", id: r.run_id })
@@ -61,9 +62,12 @@ export function NewRunView() {
             className="block w-full resize-none bg-transparent px-4 pt-3.5 text-[14px] leading-relaxed text-zinc-100 outline-none placeholder:text-zinc-600"
           />
           <div className="flex items-center justify-between px-3 pb-3">
-            <span className="flex items-center gap-1.5 pl-1 text-[11.5px] text-zinc-600">
-              as <span className="text-zinc-400">{user}</span>
-            </span>
+            <div className="flex items-center gap-2">
+              <ModelPicker />
+              <span className="flex items-center gap-1.5 text-[11.5px] text-zinc-600">
+                as <span className="text-zinc-400">{user}</span>
+              </span>
+            </div>
             <div className="flex items-center gap-3">
               <span className="flex items-center gap-1 text-[11.5px] text-zinc-600">
                 <Kbd>⌘</Kbd>

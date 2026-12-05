@@ -22,7 +22,7 @@ class FakeOrchestrator:
         self.logs: dict[str, AuditLog] = {}
         self.llm = None
 
-    def start(self, usecase_id, question, user):
+    def start(self, usecase_id, question, user, model=None):
         if usecase_id == "missing":
             raise KeyError(usecase_id)
         rid = "run-" + uuid.uuid4().hex[:8]

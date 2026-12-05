@@ -122,6 +122,20 @@ export interface KnowledgeEntry {
   history?: KnowledgeEntry[]
 }
 
+export interface ModelSpec {
+  id: string
+  label: string
+  tier?: string
+  price_in?: number | null
+  price_out?: number | null
+}
+
+export interface ModelList {
+  default: string
+  models: ModelSpec[]
+  live: boolean
+}
+
 export interface Health {
   ok: boolean
   llm: { mode: string; model?: string | null }

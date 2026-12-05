@@ -170,10 +170,8 @@ def health():
         mode = "openrouter" if os.environ.get("OPENROUTER_API_KEY") else "offline"
         model = os.environ.get("HARNESS_MODEL")
         if mode == "openrouter" and not model:
-            try:
-                from .llm import DEFAULT_MODEL as model  # type: ignore
-            except Exception:
-                model = None
+            from .models import default_model
+            model = default_model()
     else:
         name = type(llm).__name__.lower()
         if getattr(llm, "offline", False) or "offline" in name:
@@ -195,6 +193,14 @@ def get_orchestrator_safe():
         return None
 
 
+@app.get("/api/models")
+def models():
+    """The models a user can pick per run (from models.yaml) and the default."""
+    from .models import default_model, list_models
+    return {"default": default_model(), "models": [m.model_dump() for m in list_models()],
+            "live": bool(os.environ.get("OPENROUTER_API_KEY"))}
+
+
 @app.get("/api/usecases")
 def usecases():
     from .config import list_usecases
@@ -205,13 +211,15 @@ class StartRun(BaseModel):
     usecase: str
     question: str
     user: str = "demo-user"
+    model: str | None = None     # OpenRouter id from models.yaml; None = default
 
 
 @app.post("/api/runs")
 def start_run(body: StartRun):
     if not body.question.strip():
         _err(400, "question must not be empty")
-    run_id = _call(get_orchestrator().start, body.usecase, body.question, body.user)
+    run_id = _call(get_orchestrator().start, body.usecase, body.question, body.user,
+                   body.model or None)
     return {"run_id": run_id, "id": run_id}
 
 
