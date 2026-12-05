@@ -66,9 +66,45 @@ escalation:
   on_conflict: true
   on_injection: true
   confidence_threshold: 0.75
+  expert_confidence_threshold: 0.6
+  expert_topics: ["new database", "schema", "write access", "change definition", "change severity", "recall"]
   keywords: [injured, injury, verletzt, blessé, accident, Unfall, fire, Brand, smoke, Rauch, safety, Sicherheit, lawyer, Anwalt]
 example_questions:
   - Classify every report with the correct defect code(s) from the catalog.
   - Top 5 defects by drivetrain (ICE/BEV), Nov 2025–Oct 2026.
   - Which warranty claims are not eligible, and where does a field campaign apply?
   - Write a one-page management summary of quality issues.
+
+# --- hard data scopes (enforced by the proxy) and expert in the loop -------------------
+domain: quality
+default_scope: defect_classification
+scopes:
+  - id: defect_classification
+    title: Defect classification
+    description: Classify workshop reports with defect codes, top defects by drivetrain, severity, catalog versions.
+    data_sources: [workshop_reports, vehicles, defect_catalog, severity_overrides]
+    knowledge_sources: [defect_catalog, severity_overrides]
+  - id: warranty_campaigns
+    title: Warranty & campaigns
+    description: Warranty claims, eligibility, coverage rules and field campaigns that apply to vehicles.
+    data_sources: [workshop_reports, vehicles, warranty_policy, field_campaigns, defect_catalog]
+    knowledge_sources: [warranty_policy, field_campaigns, defect_catalog]
+  - id: management_summary
+    title: Management summary
+    description: One-page management summary of quality issues across reports, defects, warranty and campaigns.
+    data_sources: [workshop_reports, vehicles, defect_catalog, warranty_policy, field_campaigns, severity_overrides]
+    knowledge_sources: [defect_catalog, severity_overrides, warranty_policy, field_campaigns]
+experts:
+  - id: quality-expert
+    name: After-Sales Quality Expert
+    domain: quality
+    contact: aftersales-quality@example.com
+    description: Owns the defect catalog, severities and warranty interpretation.
+user_domains:
+  demo-user: it                       # outside every business domain -> hard questions go to the expert
+  sales-analyst: sales
+  quality-engineer: quality
+  service-agent: service
+  sales-controlling-expert: sales
+  quality-expert: quality
+  service-expert: service

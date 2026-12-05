@@ -10,8 +10,15 @@ from __future__ import annotations
 import re
 import uuid
 
-from ..contracts import Conflict, DecisionKind, DecisionRequest, KnowledgeEntry, Role, Scope
+from ..contracts import (Conflict, DecisionKind, DecisionRequest, KnowledgeEntry, Role, Scope,
+                         ScopeSpec)
+from ..llm import extract_json
 from .base import AgentContext, as_list, dumps, run_tool_loop, system_prompt
+
+SCOPE_TEXT = """You are the CLARIFIER. Before any data is touched, pick the ONE data scope that fits
+the user's request. A scope is a hard limit: the agents can only read the tables of that scope.
+If the request clearly fits none or several scopes equally, answer null - the user will choose.
+Return JSON: {"scope_id": str | null, "why": str}"""
 
 ROLE_TEXT = """You are the CLARIFIER. Understand what the business user is asking before any work starts.
 1. Search the knowledge hub (knowledge_search; knowledge_conflicts) for definitions, rules and
@@ -42,6 +49,58 @@ def heuristic_relevant(question: str, conflict: Conflict) -> bool:
     return len(text_t & q) >= 3
 
 
+def _stem(t: str) -> str:
+    for suf in ("ing", "ed", "es", "s"):
+        if len(t) > len(suf) + 3 and t.endswith(suf):
+            return t[: -len(suf)]
+    return t
+
+
+def _stems(text: str) -> set[str]:
+    return {_stem(t) for t in _tokens(re.sub(r"[_\-]", " ", text or ""))}
+
+
+def scope_scores(question: str, scopes: list[ScopeSpec]) -> list[tuple[str, int]]:
+    """Keyword overlap: title/description words count 2, data source names 1."""
+    q = _stems(question)
+    out = []
+    for sc in scopes:
+        words = _stems(f"{sc.title} {sc.description}")
+        names = _stems(" ".join(sc.data_sources))
+        out.append((sc.id, 2 * len(q & words) + len(q & (names - words))))
+    return sorted(out, key=lambda x: -x[1])
+
+
+def select_scope(ctx: AgentContext) -> dict:
+    """Pick exactly one scope id. Model first (if any); deterministic keyword overlap as
+    fallback. Returns {scope: ScopeSpec | None, method, scores, why}; scope None = unclear,
+    the orchestrator then asks the user."""
+    scopes = ctx.cfg.scopes
+    scores = scope_scores(ctx.question, scopes)
+    if not getattr(ctx.llm, "offline", False):
+        listing = [{"id": s.id, "title": s.title, "description": s.description,
+                    "tables": s.data_sources} for s in scopes]
+        try:
+            resp = ctx.llm.complete(
+                [{"role": "system", "content": system_prompt(SCOPE_TEXT, ctx.cfg)},
+                 {"role": "user", "content": dumps({"question": ctx.question, "scopes": listing})}],
+                role=Role.clarifier, run_log=ctx.log, json_mode=True)
+            out = extract_json(resp.content) or {}
+        except Exception as e:  # noqa: BLE001 - fall back visibly
+            out = {"why": f"model error: {type(e).__name__}: {e}"}
+        sc = ctx.cfg.scope(str(out.get("scope_id"))) if out.get("scope_id") else None
+        if sc is not None:
+            return {"scope": sc, "method": "model", "scores": scores, "why": out.get("why")}
+        if "scope_id" in out:   # the model judged it unclear
+            return {"scope": None, "method": "model: unclear", "scores": scores,
+                    "why": out.get("why")}
+    if scores and scores[0][1] > 0 and (len(scores) == 1 or scores[0][1] > scores[1][1]):
+        return {"scope": ctx.cfg.scope(scores[0][0]), "method": "keyword overlap",
+                "scores": scores, "why": "best keyword overlap with the scope descriptions"}
+    return {"scope": None, "method": "keyword overlap: unclear", "scores": scores,
+            "why": "no scope clearly matches the request"}
+
+
 def _gather_conflicts(ctx: AgentContext) -> list[Conflict]:
     """Structural + text-hint conflicts; conflicts on the same key are merged into one
     question so the user decides each concept once."""
@@ -68,6 +127,10 @@ def _gather_conflicts(ctx: AgentContext) -> list[Conflict]:
                     first.summary = f"{first.summary} {c.summary}"
                 first.resolved_by = first.resolved_by or c.resolved_by
                 continue
+            allowed = getattr(ctx.proxy, "knowledge_allowed", None)
+            if callable(allowed) and getattr(ctx.proxy, "scope", None) is not None \
+                    and not all(allowed(e) for e in c.entries):
+                continue   # hard scope: conflicts of other knowledge sources are not this run's
             c = c.model_copy(deep=True)
             by_key[k] = c
             out.append(c)
@@ -148,9 +211,15 @@ def run(ctx: AgentContext) -> dict:
             applied.append({"kind": "conflict", "key": c.key, "conflict_id": c.id,
                             "choice": e.text, "knowledge_id": e.id, "scope": e.scope.value,
                             "from_memory": True})
-            ctx.emit("knowledge.read", f"Using your earlier decision on \"{c.key}\": {e.text}",
-                     {"knowledge_id": e.id, "conflict_id": c.id, "scope": e.scope.value,
-                      "version": e.version}, role=Role.clarifier)
+            if e.meta.get("expert_answer"):
+                ctx.emit("knowledge.reused", f"Using the answer of expert {e.created_by} on "
+                         f"\"{c.key}\": {e.text} (not asked again)",
+                         {"knowledge_id": e.id, "conflict_id": c.id, "scope": e.scope.value,
+                          "version": e.version, "expert": e.created_by}, role=Role.clarifier)
+            else:
+                ctx.emit("knowledge.read", f"Using your earlier decision on \"{c.key}\": {e.text}",
+                         {"knowledge_id": e.id, "conflict_id": c.id, "scope": e.scope.value,
+                          "version": e.version}, role=Role.clarifier)
 
     if knowledge_ids:
         ctx.emit("knowledge.read", f"Clarifier found {len(knowledge_ids)} relevant knowledge "

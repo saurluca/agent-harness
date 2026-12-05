@@ -47,6 +47,8 @@ escalation:
   on_conflict: true
   on_injection: true
   confidence_threshold: 0.75
+  expert_confidence_threshold: 0.6
+  expert_topics: ["new database", "schema", "write access", "change definition", "new KPI definition"]
   keywords: []
 example_questions:
   - How many vans did Market A sell in Q3 2026?
@@ -61,3 +63,42 @@ example_questions:
   - Which dealer had the strongest year-on-year growth in invoiced units Jan–Oct?
   - Build a data quality report for the input files.
   - Propose one consistent KPI glossary.
+
+# --- hard data scopes (enforced by the proxy) and expert in the loop -------------------
+domain: sales
+default_scope: sales_figures
+scopes:
+  - id: sales_figures
+    title: Sales figures
+    description: Units sold, sales volume, orders, order intake, cancellations, invoiced units, deliveries and retail registrations per market, dealer or model. How many vans did a market sell.
+    data_sources: [orders, deliveries_invoices, retail_registrations, dealers]
+    knowledge_sources: [kpi_glossary]
+  - id: plan_vs_actual
+    title: Plan vs. actual
+    description: Compare actuals with plan, ahead of or behind plan, target achievement, plan deviation per market and quarter.
+    data_sources: [orders, deliveries_invoices, retail_registrations, plan, dealers]
+    knowledge_sources: [kpi_glossary]
+  - id: revenue_fx
+    title: Revenue & FX
+    description: Net revenue, amounts in EUR, currency conversion, exchange rates, discounts and credit notes.
+    data_sources: [deliveries_invoices, fx_rates, dealers]
+    knowledge_sources: [kpi_glossary]
+  - id: data_quality
+    title: Data quality & glossary
+    description: Data quality report for the input files, duplicates, missing values, consistent KPI glossary and definitions.
+    data_sources: [orders, deliveries_invoices, retail_registrations, plan, fx_rates, dealers, kpi_glossary]
+    knowledge_sources: [kpi_glossary]
+experts:
+  - id: sales-controlling-expert
+    name: Sales Controlling Expert
+    domain: sales
+    contact: sales-controlling@example.com
+    description: Owns the KPI definitions and plan logic of Sales Controlling.
+user_domains:
+  demo-user: it                       # outside every business domain -> hard questions go to the expert
+  sales-analyst: sales
+  quality-engineer: quality
+  service-agent: service
+  sales-controlling-expert: sales
+  quality-expert: quality
+  service-expert: service

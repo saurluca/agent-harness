@@ -14,10 +14,13 @@ const STEPS = [
 const RED = new Set(["tool.blocked", "injection.detected", "run.failed"]);
 const AMBER = new Set(["knowledge.conflict"]);
 const BLUE = new Set(["decision.requested", "decision.received"]);
+const INFO = new Set(["scope.selected", "scope.extended"]);
+const EXPERT = new Set(["expert.routed", "knowledge.reused"]);
+const isExpertEvent = (e) => EXPERT.has(e.type) || ((e.data || {}).audience === "expert") || (((e.data || {}).request || {}).audience === "expert");
 
 const S = {
   usecases: [], uc: null, runs: [], runId: null, events: [], view: "user",
-  es: null, verifyTimer: null, pendingSubmit: {},
+  es: null, verifyTimer: null, pendingSubmit: {}, inbox: [],
 };
 
 /* ---------------------------------------------------------------- helpers */
@@ -190,8 +193,8 @@ async function loadRuns() {
         el("span", { class: "pill " + pillClass(r.status) }, statusLabel(r.status)))));
   }
 }
-const pillClass = (s) => ["done", "failed", "escalated", "waiting_for_user"].includes(s) ? s : (s ? "running" : "");
-const statusLabel = (s) => s === "waiting_for_user" ? "waiting for you" : (s || "–");
+const pillClass = (s) => ["done", "failed", "escalated", "waiting_for_user", "waiting_for_expert"].includes(s) ? s : (s ? "running" : "");
+const statusLabel = (s) => s === "waiting_for_user" ? "waiting for you" : s === "waiting_for_expert" ? "waiting for expert" : (s || "–");
 
 async function startRun(ev) {
   ev.preventDefault();
@@ -248,7 +251,7 @@ function renderSoon() { if (!_raf) _raf = requestAnimationFrame(() => { _raf = n
 /* ---------------------------------------------------------------- derive */
 function derive() {
   const evs = S.events; const st = S.state || {};
-  const d = { status: st.status, requests: [], answered: {}, checks: [], result: null, confidence: null, failure: null, alerts: [], stepIdx: 0, maxIdx: 0 };
+  const d = { status: st.status, requests: [], answered: {}, checks: [], result: null, confidence: null, failure: null, alerts: [], stepIdx: 0, maxIdx: 0, scope: null };
   const seenChecks = {};
   for (const e of evs) {
     const data = e.data || {};
@@ -256,6 +259,8 @@ function derive() {
     if (e.type === "run.finished") d.status = data.status || (d.status === "escalated" ? "escalated" : "done");
     if (e.type === "run.failed") { d.status = "failed"; d.failure = e; }
     if (e.type === "decision.requested") d.requests.push(data.request || data);
+    if (e.type === "scope.selected") d.scope = { ...data, extended: [] };
+    if (e.type === "scope.extended" && d.scope) { d.scope.extended.push(...(data.tables || [])); d.scope.tables = data.all_tables || d.scope.tables; }
     if (e.type === "decision.received") {
       const dec = data.decision || data; if (dec.request_id) d.answered[dec.request_id] = dec;
     }
@@ -278,6 +283,8 @@ function derive() {
   if (!d.result && st.result) d.result = st.result;
   if (!d.status) d.status = "created";
   d.open = d.requests.filter((r) => !d.answered[r.id]);
+  d.expertWait = d.open.filter((r) => r.audience === "expert");
+  d.userOpen = d.open.filter((r) => r.audience !== "expert");
   return d;
 }
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
@@ -296,9 +303,23 @@ function render() {
   const uc = S.usecases.find((u) => u.id === (st.usecase || st.usecase_id));
   $("#runQuestion").textContent = st.question || (S.events.find((e) => e.type === "run.started")?.data?.question) || S.runId;
   $("#runMeta").textContent = [uc ? `${uc.title} · ${uc.department}` : st.usecase, st.user, S.runId].filter(Boolean).join("  ·  ");
-  const pill = $("#runStatus"); pill.className = "pill " + pillClass(d.open.length ? "waiting_for_user" : d.status);
-  pill.textContent = statusLabel(d.open.length ? "waiting_for_user" : d.status);
+  const waitState = d.userOpen.length ? "waiting_for_user" : d.expertWait.length ? "waiting_for_expert" : d.status;
+  const pill = $("#runStatus"); pill.className = "pill " + pillClass(waitState);
+  pill.textContent = statusLabel(waitState);
+  renderScopeChip(d);
   renderStepper(d); renderBanners(d); renderDecisions(d); renderResult(d); renderTimeline();
+}
+
+function renderScopeChip(d) {
+  const chip = $("#scopeChip");
+  const sc = d.scope || (S.state || {}).scope;
+  if (!sc || !sc.title) { chip.classList.add("hidden"); return; }
+  const tables = sc.tables || [];
+  chip.classList.remove("hidden"); chip.innerHTML = "";
+  chip.append(...[el("span", { class: "scope-dot" }), el("span", {}, "Scope: "), el("strong", {}, sc.title),
+    el("span", { class: "muted" }, `  ·  ${tables.length} source${tables.length === 1 ? "" : "s"}`),
+    (sc.extended || []).length ? el("span", { class: "scope-ext" }, `+${sc.extended.join(", ")} allowed once`) : null].filter(Boolean));
+  chip.title = `Hard data scope (enforced by the proxy). Tables: ${tables.join(", ")}` + (sc.selected_by ? ` · selected by ${sc.selected_by}` : "");
 }
 
 function renderStepper(d) {
@@ -326,8 +347,15 @@ function renderBanners(d) {
     box.append(el("div", { class: "banner bad" }, el("strong", {}, `${d.alerts.length} security event(s): `),
       el("ul", { class: "plain" }, d.alerts.slice(-5).map((a) => el("li", {}, `[${a.type}] ${a.summary}`)))));
   }
-  if (d.open.length) box.append(el("div", { class: "banner info" }, el("strong", {}, "Waiting for you: "), `${d.open.length} decision(s) needed before the agent continues.`));
-  else if (!d.result && !d.failure && !["done", "escalated", "failed"].includes(d.status) && S.events.length) {
+  for (const r of d.expertWait) {
+    const ex = (r.context || {}).expert || {};
+    const mine = r.assignee && r.assignee === user();
+    box.append(el("div", { class: "banner expert" }, el("strong", {}, `Waiting for expert ${ex.name || r.assignee} (${ex.domain || "?"}): `),
+      `${(r.items || []).length} question(s). `,
+      el("span", { class: "muted" }, mine ? "That is you: answer below or in your Inbox." : "The run continues when the expert answers in their inbox.")));
+  }
+  if (d.userOpen.length) box.append(el("div", { class: "banner info" }, el("strong", {}, "Waiting for you: "), `${d.userOpen.length} decision(s) needed before the agent continues.`));
+  else if (!d.expertWait.length && !d.result && !d.failure && !["done", "escalated", "failed"].includes(d.status) && S.events.length) {
     const last = [...S.events].reverse().find((e) => e.audience === "user");
     if (last) box.append(el("div", { class: "banner info" }, el("strong", {}, "Working: "), last.summary));
   }
@@ -353,7 +381,8 @@ function decisionCard(r, answered) {
   const kind = r.kind || "clarify";
   const root = el("div", { class: "card decision" + (answered ? " answered" : "") });
   let card = root;
-  card.append(el("div", { class: "kind" }, { clarify: "Clarification needed", conflict: "Conflicting knowledge", review: "Review needed", action: "Approval needed" }[kind] || kind));
+  if (kind === "expert_review") return expertCard(r, answered);
+  card.append(el("div", { class: "kind" }, { clarify: "Clarification needed", conflict: "Conflicting knowledge", review: "Review needed", action: "Approval needed", scope_extension: "Scope extension" }[kind] || kind));
   card.append(el("div", { class: "question" }, r.question));
   if (answered) {
     card.append(el("p", {}, el("strong", {}, "Answered: "), answered.choice,
@@ -391,6 +420,20 @@ function decisionCard(r, answered) {
     if (args && !isEmpty(args)) card.append(el("div", {}, el("div", { class: "small muted" }, "Arguments"), kvList(args)));
     ctxSkip = ["action", "proposed_action", "draft", "args", "why", "action_name"];
   }
+  if (kind === "scope_extension") {
+    root.classList.add("scope-card");
+    card.append(el("div", { class: "row wrap" }, el("span", { class: "muted small" }, "Outside scope"),
+      el("span", { class: "src" }, ctx.scope_title || ctx.scope || "?"), el("span", { class: "muted small" }, "→ needs"),
+      (ctx.tables || []).map((t) => el("span", { class: "src strong" }, t))));
+    if (Array.isArray(ctx.requests) && ctx.requests.length) card.append(el("details", {}, el("summary", {}, `What the agent tried (${ctx.requests.length})`),
+      el("ul", { class: "plain small" }, ctx.requests.map((q) => el("li", {}, `${q.role} · ${q.tool}: `, el("code", {}, String(q.why || "").replace(/^\w+ tried \w+: /, "")))))));
+    card.append(el("p", { class: "muted small" }, "“Allow once” opens these tables for this run only. “Deny” keeps the hard scope; the result lists it as an open point."));
+    ctxSkip = ["tables", "scope", "scope_title", "requests", "step"];
+  }
+  if (kind === "clarify" && ctx.scope_choice) {
+    card.append(el("div", { class: "scope-list" }, (ctx.scopes || []).map((sc) => el("div", { class: "scope-opt" }, el("strong", {}, sc.title), el("div", { class: "muted small" }, sc.description), el("div", { class: "meta" }, sc.tables)))));
+    ctxSkip = ["scope_choice", "scopes"];
+  }
   if (kind === "review") {
     if (Array.isArray(ctx.reasons) && ctx.reasons.length) card.append(el("div", {}, el("div", { class: "small muted" }, "Why a review is needed"), el("ul", { class: "plain" }, ctx.reasons.map((x) => el("li", {}, typeof x === "string" ? x : pretty(x))))));
     if (Array.isArray(ctx.checks) && ctx.checks.length) card.append(el("ul", { class: "checks" }, ctx.checks.map((c) => el("li", {},
@@ -423,7 +466,7 @@ function decisionCard(r, answered) {
   if (kind === "action" && !options.length) options = ["Approve", "Reject"];
   const opts = el("div", { class: "options" + (options.some((o) => String(o).length > 50) ? " stacked" : "") });
   options.forEach((o, i) => {
-    const neg = /^(reject|no|nein|ablehnen|cancel|abort)\b/i.test(o);
+    const neg = /^(reject|deny|no|nein|ablehnen|cancel|abort)\b/i.test(o);
     opts.append(el("button", { type: "button", class: "btn " + (neg ? "danger" : i === 0 && kind !== "conflict" ? "primary" : ""), onclick: () => submit(o) }, o));
   });
   card.append(opts);
@@ -432,13 +475,95 @@ function decisionCard(r, answered) {
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(inp.value); });
     card.append(el("div", { class: "free" }, inp, el("button", { type: "button", class: "btn", onclick: () => submit(inp.value) }, "Send")));
   }
-  if (r.remember_option || kind === "clarify" || kind === "conflict") {
+  if (r.remember_option || (kind === "clarify" && !ctx.scope_choice) || kind === "conflict") {
     card.append(el("div", { class: "opts-row" },
       el("label", { class: "row" }, remember, "Save as my knowledge"),
       el("label", { class: "row" }, "Share with:", share)));
   }
   card.append(err);
   return root;
+}
+
+/* ------------------------------------------------------------ expert card */
+function itemContext(it) {
+  const c = it.context || {};
+  if (it.kind === "conflict" && Array.isArray(c.entries)) return el("div", { class: "x-ctx" }, c.entries.map((e) => el("div", {}, el("span", { class: "x-opt" }, e.option.split(" ")[0]), ` ${e.text}`, el("span", { class: "meta" }, `  ${e.source}${e.status && e.status !== "approved" ? " · " + e.status : ""}`))));
+  if (it.kind === "release") return el("div", { class: "x-ctx" },
+    el("div", {}, `Confidence ${Math.round((c.confidence || 0) * 100)}%`, (c.failed_checks || []).length ? ` · checks not passed: ${c.failed_checks.join(", ")}` : ""),
+    (c.claims || []).map((cl) => el("div", {}, `${cl.text}: `, el("strong", {}, String(cl.value)), el("span", { class: "meta" }, `  ${(cl.sources || []).join(", ")}`))));
+  if (it.kind === "topic") return el("div", { class: "x-ctx" }, `Found in the ${c.where || "request"}: “${c.found_in}”`);
+  return null;
+}
+
+function expertCard(r, answered) {
+  const ctx = r.context || {};
+  const ex = ctx.expert || {};
+  const items = r.items || [];
+  const canAnswer = !answered && (r.assignee ? r.assignee === user() : true);
+  const root = el("div", { class: "card decision expert-card" + (answered ? " answered" : "") + (!canAnswer && !answered ? " readonly" : "") });
+  root.append(el("div", { class: "row between" },
+    el("div", { class: "kind expert-kind" }, r.audience === "expert" ? `Expert review · ${ex.name || r.assignee}` : "Questions from the agent"),
+    el("span", { class: "muted small" }, [ctx.domain, ctx.scope ? "scope " + ctx.scope : null].filter(Boolean).join(" · "))));
+  root.append(el("div", { class: "question" }, r.question));
+  if (ctx.asked_by && r.audience === "expert") root.append(el("p", { class: "muted small x-why" }, `Asked by ${ctx.asked_by}, who is outside the ${ctx.domain} domain. You only get questions the agent cannot settle from data or knowledge; each answer is saved as ${ctx.domain} knowledge and never asked again.`));
+  const picks = {}, notes = {};
+  const send = el("button", { type: "button", class: "btn primary", disabled: true }, "Send answers");
+  const err = el("div", { class: "error small" });
+  const refresh = () => { send.disabled = !items.every((it) => picks[it.id]); };
+  const rows = el("div", { class: "x-rows" });
+  items.forEach((it, n) => {
+    const given = answered && answered.answers ? answered.answers[it.id] : null;
+    const seg = el("div", { class: "x-seg" });
+    (it.options || ["Yes", "No"]).forEach((o) => {
+      const short = it.kind === "conflict" ? o.split(" ")[0] : o;
+      const b = el("button", { type: "button", class: "x-btn" + (/^no\b/i.test(o) ? " neg" : ""), title: o, disabled: !canAnswer }, short);
+      b.addEventListener("click", () => { picks[it.id] = o; seg.querySelectorAll(".x-btn").forEach((x) => x.classList.toggle("on", x === b)); refresh(); });
+      seg.append(b);
+    });
+    const note = el("input", { type: "text", class: "x-note", placeholder: "comment (optional)", disabled: !canAnswer });
+    note.addEventListener("input", () => { notes[it.id] = note.value; });
+    rows.append(el("div", { class: "x-row" },
+      el("div", { class: "x-num" }, String(n + 1)),
+      el("div", { class: "x-main" }, el("div", { class: "x-q" }, it.question), itemContext(it),
+        given ? el("div", { class: "x-answer" }, "Answer: ", el("strong", {}, given)) : null),
+      canAnswer ? el("div", { class: "x-ctl" }, seg, note) : null));
+  });
+  root.append(rows);
+  if (answered) { root.append(el("p", { class: "muted small" }, `Answered by ${answered.user}.`)); return root; }
+  if (!canAnswer) { root.append(el("p", { class: "muted small" }, `Only ${ex.name || r.assignee} can answer. Switch the user id to ${r.assignee} to answer as the expert.`)); return root; }
+  send.addEventListener("click", async () => {
+    const answers = {};
+    for (const it of items) answers[it.id] = picks[it.id] + (notes[it.id] && notes[it.id].trim() ? ` – ${notes[it.id].trim()}` : "");
+    send.disabled = true; err.textContent = "";
+    try {
+      await api(`/api/runs/${encodeURIComponent(r.run_id || S.runId)}/decisions`, { method: "POST", body: { request_id: r.id, choice: "Send answers", user: user(), answers } });
+      root.querySelectorAll("button, input").forEach((b) => (b.disabled = true));
+      root.append(el("p", { class: "muted small" }, "Sent. Saved as domain knowledge; the agent continues."));
+      setTimeout(loadInbox, 400);
+    } catch (e) { err.textContent = "Not accepted: " + e.message; send.disabled = false; }
+  });
+  root.append(el("div", { class: "x-foot" }, el("span", { class: "muted small" }, `${items.length} question(s) · one answer each`), send), err);
+  return root;
+}
+
+/* ---------------------------------------------------------------- inbox */
+async function loadInbox() {
+  let list;
+  try { list = await api(`/api/inbox?user=${encodeURIComponent(user())}`); } catch { return; }
+  S.inbox = list || [];
+  const b = $("#inboxBadge");
+  b.textContent = String(S.inbox.length); b.classList.toggle("hidden", !S.inbox.length);
+  const box = $("#inboxList");
+  const sig = S.inbox.map((r) => r.id).join("|") + "@" + user();
+  if (box.dataset.sig === sig) return;
+  box.dataset.sig = sig; box.innerHTML = "";
+  if (!S.inbox.length) { box.append(el("p", { class: "muted small" }, `Nothing waiting for ${user()}.`)); return; }
+  for (const r of S.inbox) {
+    box.append(el("div", { class: "inbox-meta" },
+      el("span", {}, r.usecase_title || r.usecase), el("span", { class: "muted" }, " · "),
+      el("a", { href: `#run=${r.run_id}`, onclick: () => openRun(r.run_id) }, "open run")));
+    box.append(decisionCard(r, null));
+  }
 }
 
 /* ---------------------------------------------------------------- result */
@@ -502,7 +627,9 @@ function renderResult(d) {
 
 /* ---------------------------------------------------------------- timeline */
 function evClass(e) {
-  if (RED.has(e.type)) return "ev-bad";
+  if (RED.has(e.type)) return (e.data || {}).out_of_scope ? "ev-scope-block" : "ev-bad";
+  if (INFO.has(e.type)) return "ev-info";
+  if (isExpertEvent(e)) return "ev-expert";
   if (AMBER.has(e.type)) return "ev-warn";
   if (BLUE.has(e.type)) return "ev-decision";
   if (e.type === "check.result") {
@@ -533,7 +660,7 @@ function renderTimeline() {
     if (tech) {
       if (!isEmpty(data)) li.append(el("details", {}, el("summary", {}, "Data"), el("pre", {}, pretty(data))));
       li.append(el("div", { class: "hash", title: "prev_hash → hash" }, `${(e.prev_hash || "").slice(0, 12)}… → ${(e.hash || "").slice(0, 12)}…`));
-    } else if (e.type === "tool.blocked" || e.type === "injection.detected" || e.type === "knowledge.conflict") {
+    } else if (e.type === "tool.blocked" || e.type === "injection.detected" || e.type === "knowledge.conflict" || e.type === "expert.routed") {
       if (!isEmpty(data)) li.append(el("details", {}, el("summary", {}, "Why"), el("pre", {}, pretty(data))));
     }
     ol.append(li);
@@ -587,9 +714,10 @@ function init() {
   });
   $("#refreshRuns").addEventListener("click", loadRuns);
   $("#refreshKnowledge").addEventListener("click", loadKnowledge);
+  $("#refreshInbox").addEventListener("click", () => { $("#inboxList").dataset.sig = ""; loadInbox(); });
   $("#exportBtn").addEventListener("click", () => { if (S.runId) window.location.href = `/api/runs/${encodeURIComponent(S.runId)}/export`; });
   $("#userInput").value = localStorage.getItem("harness.user") || "demo-user";
-  $("#userInput").addEventListener("change", () => { localStorage.setItem("harness.user", user()); loadKnowledge(); });
+  $("#userInput").addEventListener("change", () => { localStorage.setItem("harness.user", user()); loadKnowledge(); loadInbox(); $("#decisions").dataset.sig = ""; renderSoon(); });
   document.querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", () => {
     document.querySelectorAll(".seg-btn").forEach((x) => x.classList.toggle("active", x === b));
     S.view = b.dataset.view; renderTimeline();
@@ -598,6 +726,7 @@ function init() {
     document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
     document.querySelectorAll(".tabpanel").forEach((p) => p.classList.toggle("hidden", p.id !== "tab-" + t.dataset.tab));
     if (t.dataset.tab === "knowledge") loadKnowledge();
+    if (t.dataset.tab === "inbox") { $("#inboxList").dataset.sig = ""; loadInbox(); }
   }));
   loadHealth();
   loadUsecases().then(() => {
@@ -605,6 +734,8 @@ function init() {
     const m = location.hash.match(/run=([\w.-]+)/); if (m) openRun(m[1]);
   });
   setInterval(loadRuns, 8000);
+  loadInbox(); setInterval(loadInbox, 4000);
+  const tabParam = location.hash.match(/tab=(\w+)/); if (tabParam) document.querySelector(`.tab[data-tab="${tabParam[1]}"]`)?.click();
   window.addEventListener("hashchange", () => { const m = location.hash.match(/run=([\w.-]+)/); if (m && m[1] !== S.runId) openRun(m[1]); });
 }
 init();

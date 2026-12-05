@@ -156,6 +156,26 @@ class KnowledgeHub:
             created_by=user, reason=getattr(decision, "comment", None) or "user decision", meta=meta)
         return self._persist(e)
 
+    def record_expert_answer(self, key: str, text: str, *, expert: str, domain: str, run_id: str,
+                             reason: str | None = None, meta: dict | None = None) -> KnowledgeEntry:
+        """An expert's answer: department scope, owned by the expert's domain, versioned.
+        It is found again by `expert_answer(key)` so the same question is never asked twice."""
+        version = self._supersede(key, Scope.department, domain) + 1
+        e = KnowledgeEntry(
+            id=f"kn-{_hid(key, expert, version, now_iso())}", key=key, text=text,
+            scope=Scope.department, owner=domain, source=f"decision:{run_id}", version=version,
+            created_by=expert, reason=reason or f"expert answer by {expert}",
+            meta={**(meta or {}), "expert": expert, "expert_answer": True, "department": domain})
+        return self._persist(e)
+
+    def expert_answer(self, key: str, domain: str | None = None) -> KnowledgeEntry | None:
+        """Newest approved expert answer for this (normalised) key, optionally per domain."""
+        cands = [e for e in self._stored.values()
+                 if norm_key(e.key) == norm_key(key) and e.status == "approved"
+                 and e.scope != Scope.user and e.meta.get("expert_answer")
+                 and (domain is None or e.owner == domain)]
+        return max(cands, key=lambda e: (e.version, e.created_at)) if cands else None
+
     def promote(self, entry_id: str, to: Scope, by: str) -> KnowledgeEntry:
         src = self.get(entry_id)
         if src is None:

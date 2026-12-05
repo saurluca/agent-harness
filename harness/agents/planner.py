@@ -11,8 +11,13 @@ ROLE_TEXT = """You are the PLANNER. Produce a short plan (max ~6 steps) for answ
   (e.g. recompute key numbers independently, data quality, rule compliance).
 - Plan to make data quality issues visible (duplicates, missing values, inconsistent spellings,
   mixed formats) and handle them explicitly.
+- Only tables of the current data scope are available. If you need a table outside it, a tool
+  call on it is blocked and a human is asked; do not work around it.
+- If answering needs a domain judgement you cannot make from data or knowledge (e.g. which
+  definition is right, whether a structural change is acceptable), list it in expert_questions
+  as short yes/no questions. Use this rarely.
 Return JSON: {"steps": [{"goal": str, "tool": str, "why": str}], "sources": [str],
-"checks_to_run": [str]}"""
+"checks_to_run": [str], "expert_questions": [str]}"""
 
 
 def run(ctx: AgentContext) -> dict:
@@ -26,7 +31,8 @@ def run(ctx: AgentContext) -> dict:
     out = run_tool_loop(ctx, Role.planner, system_prompt(ROLE_TEXT, ctx.cfg), user_msg)
     plan = {"steps": [st for st in as_list(out.get("steps")) if isinstance(st, dict)],
             "sources": [str(x) for x in as_list(out.get("sources"))],
-            "checks_to_run": [str(x) for x in as_list(out.get("checks_to_run"))]}
+            "checks_to_run": [str(x) for x in as_list(out.get("checks_to_run"))],
+            "expert_questions": [str(x) for x in as_list(out.get("expert_questions")) if str(x).strip()]}
     ctx.emit("agent.message", f"Planner: {len(plan['steps'])}-step plan using "
              f"{', '.join(plan['sources']) or 'no named sources'}.", plan, role=Role.planner)
     return plan

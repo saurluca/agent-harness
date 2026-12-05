@@ -56,6 +56,31 @@ Tests: `uv run pytest -q`
 - **Default is read + draft.** Actions (e.g. send email) need user approval.
 - **Audit log** (`harness/audit.py`): append-only, SHA-256 chained; any edit breaks `verify`.
 
+## Hard scopes and expert in the loop
+
+**Hard data scope** (`scopes:` in the use-case YAML). Before any data is touched the Clarifier picks exactly one
+scope for the request (model with the scope list; offline/fallback = keyword overlap with title, description and
+table names; unclear = the user picks from the list). The proxy then enforces it in code (`ToolProxy.set_scope`):
+`list_tables`/`describe_table` show only in-scope tables, every `sql_query` is parsed by DuckDB's parser and blocked
+if it references an out-of-scope table (subqueries, CTEs, `query()` included), `python_exec` only receives in-scope
+tables, knowledge search returns only the scope's knowledge sources plus decisions, tools outside `scope.tools` are
+blocked. A block is a `tool.blocked` event (reason "out of scope") and a scope-extension request. After the step the
+orchestrator batches the requests into one `scope_extension` decision ("Allow once" / "Deny"): allow = the tables
+are opened for this run (`scope.extended`) and the step reruns once; deny = an open point in the result.
+No `scopes:` = unchanged behaviour.
+
+**Expert in the loop** (`domain`, `experts`, `user_domains`, `escalation.expert_*`). Routing rule (code in
+`Orchestrator._routing` / `_expert_gate`): a question goes to the domain **expert** instead of the asking user only if
+(a) the user's domain differs from the use-case/scope domain (unknown users count as outside) and (b) it is a hard
+judgement - a knowledge conflict, confidence below `expert_confidence_threshold`, an `expert_topics` keyword in the
+question/plan/proposed actions, or `expert_questions` from the planner/executor. Everything else stays with the
+asking user. All expert questions of a run go out as **one** batched `expert_review` (yes/no rows with short
+context, `assignee` = expert id), after checking the knowledge hub for an earlier expert answer to the same
+(normalised) key (`knowledge.reused`, not asked again). Only the assigned expert can answer (`GET /api/inbox?user=`,
+UI tab "Inbox"); each answer becomes department knowledge of the expert's domain, binding answers make the executor
+recompute once, a release answer replaces the user review. Demo: ask in uc1 as `demo-user` (domain `it`), answer
+as `sales-controlling-expert`.
+
 ## Test data
 
 `data/` holds the three synthetic datasets from the organisers (sales KPIs, service reports, customer emails).

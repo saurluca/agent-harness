@@ -48,9 +48,41 @@ escalation:
   on_conflict: true
   on_injection: true
   confidence_threshold: 0.75
+  expert_confidence_threshold: 0.6
+  expert_topics: ["new database", "schema", "write access", "change definition", "compensation", "goodwill"]
   keywords: [lawyer, Anwalt, legal, press, Presse, journalist, injured, verletzt, safety, accident, Unfall, GDPR, DSGVO, which data, data protection, Datenschutz]
 example_questions:
   - Draft a reply email for every case.
   - Draft a reply for case CS-0001.
   - Self-check all drafts against the communication guidelines.
   - Which cases must not be answered automatically, and why?
+
+# --- hard data scopes (enforced by the proxy) and expert in the loop -------------------
+domain: service
+default_scope: reply_drafting
+scopes:
+  - id: reply_drafting
+    title: Reply drafting
+    description: Draft reply emails for customer cases, self-check drafts against the communication guidelines, send approved replies.
+    data_sources: [case_notes, customers, order_status, communication_guidelines]
+    knowledge_sources: [communication_guidelines]
+  - id: escalation_triage
+    title: Escalation triage
+    description: Which cases must not be answered automatically, escalation to a human, legal, press, safety or data protection cases.
+    data_sources: [case_notes, order_status, communication_guidelines]
+    knowledge_sources: [communication_guidelines]
+    tools: [list_tables, describe_table, sql_query, knowledge_search, knowledge_conflicts, data_quality_profile]
+experts:
+  - id: service-expert
+    name: Customer Service Expert
+    domain: service
+    contact: customer-service-lead@example.com
+    description: Owns the communication guidelines and escalation rules.
+user_domains:
+  demo-user: it                       # outside every business domain -> hard questions go to the expert
+  sales-analyst: sales
+  quality-engineer: quality
+  service-agent: service
+  sales-controlling-expert: sales
+  quality-expert: quality
+  service-expert: service

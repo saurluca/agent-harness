@@ -57,6 +57,7 @@
           <div>
             <div class="muted small" id="runMeta"></div>
             <h1 id="runQuestion" class="run-question"></h1>
+            <div id="scopeChip" class="scope-chip hidden" title="Hard data scope of this run"></div>
           </div>
           <span id="runStatus" class="pill"></span>
         </div>
@@ -73,6 +74,7 @@
     <div class="tabs" role="tablist">
       <button class="tab active" data-tab="timeline" role="tab">Timeline</button>
       <button class="tab" data-tab="knowledge" role="tab">Knowledge</button>
+      <button class="tab" data-tab="inbox" role="tab">Inbox <span id="inboxBadge" class="count hidden">0</span></button>
     </div>
     <section id="tab-timeline" class="card grow tabpanel">
       <div class="row between">
@@ -88,6 +90,11 @@
       <div class="row between"><h2>Knowledge</h2><button class="btn ghost small" id="refreshKnowledge">Refresh</button></div>
       <p class="muted small">What the agents may rely on. Your own entries are private until you promote them.</p>
       <div id="knowledgeList"></div>
+    </section>
+    <section id="tab-inbox" class="card grow tabpanel hidden">
+      <div class="row between"><h2>Inbox</h2><button class="btn ghost small" id="refreshInbox">Refresh</button></div>
+      <p class="muted small">Questions assigned to the current user id, across all runs. Experts answer here.</p>
+      <div id="inboxList"></div>
     </section>
   </aside>
 </main>
