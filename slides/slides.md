@@ -36,6 +36,13 @@ transition: fade
 - Ein Rahmen für jedes Modell
 
 ---
+layout: full
+class: shotslide
+---
+
+<img src="/harness-ui.png" class="shot" />
+
+---
 
 <div class="tag">04 · USP</div>
 
