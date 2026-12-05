@@ -1,0 +1,63 @@
+id: uc1_sales_kpis
+title: Sales KPIs (orders, invoices, registrations vs. plan)
+department: Sales Controlling
+description: >
+  Answer sales KPI questions per market from orders, invoices/credit notes, retail
+  registrations, plan and FX rates. The KPI glossary contains contradicting definitions:
+  they must be surfaced, never silently picked.
+data_sources:
+  - name: orders
+    path: data/UC1_sales_kpis/uc1_orders.csv
+    description: Customer orders (order date, dealer, market, model, customer_type, qty, list price, discount, currency, status, cancellation date). Date formats and model spellings may be inconsistent.
+  - name: deliveries_invoices
+    path: data/UC1_sales_kpis/uc1_deliveries_invoices.csv
+    description: Deliveries with invoices and credit notes (doc_type; credit notes have negative qty/amount), amounts in local currency.
+  - name: retail_registrations
+    path: data/UC1_sales_kpis/uc1_retail_registrations.csv
+    description: Monthly new-vehicle registrations by market, dealer, model and customer_type (incl. dealer_demo).
+  - name: plan
+    path: data/UC1_sales_kpis/uc1_plan.csv
+    description: Plan units per plan version, market, model and month; kpi_basis and fx_basis state how the plan is defined.
+  - name: fx_rates
+    path: data/UC1_sales_kpis/uc1_fx_rates.csv
+    description: EUR per unit of local currency by month and rate type (monthly average / budget).
+  - name: dealers
+    path: data/UC1_sales_kpis/uc1_dealers.csv
+    description: Dealer master data with market and validity period (dealers can move between markets).
+  - name: kpi_glossary
+    path: data/UC1_sales_kpis/uc1_kpi_glossary.csv
+    description: KPI glossary (term, definition, source, remark). Contains contradicting definitions.
+knowledge_sources:
+  - name: kpi_glossary
+    path: data/UC1_sales_kpis/uc1_kpi_glossary.csv
+    key_column: term
+    text_columns: [definition, source, remark]
+    description: KPI definitions from several documents; same term with different definitions = conflict.
+checks: [data_quality, injection_scan, pii_output, confidential_output, independent_recompute, rule_compliance, source_coverage]
+output:
+  forbid_personal_data: true
+  forbid_confidential: true
+  require_sources: true
+  rules:
+    - Every answer states the KPI definition used, the data source(s) and all filters.
+    - Ambiguous questions trigger a clarifying question or an explicit, visible assumption.
+    - Contradicting glossary definitions are listed with a recommended resolution, never silently picked.
+    - Amounts in EUR state the FX rate type used.
+escalation:
+  on_conflict: true
+  on_injection: true
+  confidence_threshold: 0.75
+  keywords: []
+example_questions:
+  - How many vans did Market A sell in Q3 2026?
+  - What was the order intake of Market B in Q2 2026 (net of cancellations)?
+  - How many units were invoiced in Market C in Q3 2026?
+  - Is Market C ahead of or behind plan in Q3 2026?
+  - Compare Market A Q3 2026 actuals with plan.
+  - What is the net revenue of Market B in Q3 2026 in EUR (m)?
+  - What is Market A's fiscal-year-to-date invoiced volume?
+  - How many BEV units did all markets sell in 2026 YTD (excluding demo and internal)?
+  - What is the cancellation rate of Market A in 2026 (by units)?
+  - Which dealer had the strongest year-on-year growth in invoiced units Jan–Oct?
+  - Build a data quality report for the input files.
+  - Propose one consistent KPI glossary.

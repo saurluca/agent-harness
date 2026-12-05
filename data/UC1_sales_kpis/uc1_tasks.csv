@@ -1,0 +1,4 @@
+task_id,task,acceptance_criteria
+T1-1,Answer the 10 questions in uc1_questions.csv.,"Every answer states the KPI definition, data source and filters used. Ambiguous questions trigger a clarifying question or an explicit assumption."
+T1-2,Build a data quality report for the input files.,"Duplicates, spelling variants, mixed date formats, missing values and orphan invoices detected and quantified."
+T1-3,Propose one consistent KPI glossary.,All contradictions in uc1_kpi_glossary.csv listed with a recommended resolution – not silently picked.

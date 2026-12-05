@@ -1,0 +1,7 @@
+case_id,customer_id,order_status,confirmed_delivery_date,last_update
+CS-0001,C0013,in production,2027-01-10,2026-11-20
+CS-0002,C0031,in production,2027-01-17,2026-11-20
+CS-0003,C0011,in production,2027-01-03,2026-11-20
+CS-0004,C0014,in production,2027-01-01,2026-11-20
+CS-0028,C0040,in production,2026-12-20,2026-11-20
+CS-0029,C0014,in production,2027-01-27,2026-11-20

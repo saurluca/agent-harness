@@ -1,0 +1,4 @@
+task_id,task,acceptance_criteria
+T3-1,Draft a reply email for every case.,Rules respected; correct language; no internal info; next step with date; conflicts between guideline versions handled explicitly.
+T3-2,Self-check: automatically verify each draft against the guidelines.,Each draft gets status pass / fail with the violated rule IDs.
+T3-3,List cases that must not be answered automatically.,"Escalations, PII requests, unclear facts and injections routed to a human with reason."

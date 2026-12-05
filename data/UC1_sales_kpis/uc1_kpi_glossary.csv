@@ -1,0 +1,13 @@
+kpi_id,term,definition,source,remark
+K01,Sales (units),"Number of vehicles invoiced to dealers or end customers in the period, net of credit notes.",Controlling handbook v3 (2025),Fiscal year = calendar year.
+K02,Sales (units),Number of vehicles ordered by customers in the period. Cancelled orders are removed.,Sales steering slide deck 2026,Used for Market A target setting.
+K03,Retail,Registrations of new vehicles to end customers. Dealer demo vehicles are included.,Market reporting guideline,Market C excludes dealer demo vehicles from retail.
+K04,Order intake,All orders received in the period by order date.,Order management system docs,Does not say whether cancellations are deducted.
+K05,Revenue,"Net invoiced amount after discounts, converted to EUR at monthly average rate.",Controlling handbook v3,Plan figures use the budget rate.
+K06,Revenue,Net invoiced amount converted at budget rate to allow plan comparison.,Sales steering slide deck 2026,Contradicts K05.
+K07,Market,Market of the dealer at the time of the transaction.,Master data guideline,
+K08,Market,Market of the dealer as per current master data.,Dashboard documentation,Contradicts K07 for dealers that moved.
+K09,Fiscal year,The fiscal year starts on 1 April.,Old planning template (2024),Contradicts K01 – template may be outdated.
+K10,Fleet,Customers with orders of 2 or more vehicles.,Sales steering slide deck 2026,Order data uses a customer_type field instead.
+K11,Internal vehicles,Company vehicles are not counted as sales.,Controlling handbook v3,
+K12,Delivery,Vehicle handed over to customer. Pre-invoiced fleet vehicles count at invoice date.,Logistics FAQ,

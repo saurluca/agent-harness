@@ -1,0 +1,4 @@
+campaign_id,title,related_defect,models,build_week_from,build_week_to,start_date,status
+FC-2026-04,Sliding door sensor replacement,D-ELE-02,Vanto L; Vanto L e,2023-W10,2024-W05,2026-04-15,open
+FC-2026-07,Rear door seal improved version,D-BOD-01,all models,2022-W01,2023-W52,2026-07-01,open
+FC-2025-11,Infotainment software,D-ELE-03,all models,2022-W01,2025-W30,2025-11-01,closed 2026-06-30

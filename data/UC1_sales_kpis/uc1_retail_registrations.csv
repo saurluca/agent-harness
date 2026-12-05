@@ -1,0 +1,588 @@
+registration_month,market,dealer_id,model,customer_type,registrations
+2025-02,A,A02,Vanto L,retail,1
+2025-03,A,A03,Vanto S,retail,1
+2025-03,B,B07,Vanto S,retail,1
+2025-03,C,C02,Vanto S,retail,1
+2025-04,A,A01,Vanto L,dealer_demo,1
+2025-04,A,A03,Vanto L e,dealer_demo,1
+2025-04,A,A03,Vanto S,retail,1
+2025-04,A,A04,Vanto L e,fleet,3
+2025-04,A,A05,Vanto L,fleet,2
+2025-04,A,A06,Vanto S,retail,1
+2025-04,A,A08,Vanto L,retail,1
+2025-04,A,A08,Vanto S,retail,1
+2025-04,B,B02,Cargo Mini e,retail,1
+2025-04,B,B04,Vanto S,fleet,4
+2025-04,B,B07,Vanto S,fleet,2
+2025-04,B,B09,Vanto S,dealer_demo,1
+2025-04,C,C04,Vanto S,retail,1
+2025-04,C,C06,Vanto S,retail,1
+2025-04,C,C08,Vanto L,retail,1
+2025-05,A,A04,Vanto L,retail,1
+2025-05,A,A04,Vanto S,dealer_demo,1
+2025-05,A,A05,Vanto L,retail,1
+2025-05,A,A05,Vanto L e,fleet,4
+2025-05,A,A06,Vanto L,retail,2
+2025-05,A,A07,Vanto L,dealer_demo,1
+2025-05,A,A08,Vanto L,dealer_demo,1
+2025-05,A,A10,Vanto L,retail,1
+2025-05,A,A11,Vanto L,dealer_demo,1
+2025-05,A,A11,Vanto S,retail,1
+2025-05,A,A12,Cargo Mini e,retail,1
+2025-05,A,A12,Vanto L,dealer_demo,1
+2025-05,A,A12,Vanto S,fleet,5
+2025-05,A,A12,Vanto S,retail,1
+2025-05,B,B01,Vanto S,dealer_demo,1
+2025-05,B,B02,Cargo Mini e,retail,1
+2025-05,B,B04,Vanto L e,fleet,5
+2025-05,B,B08,Vanto L,dealer_demo,1
+2025-05,B,B08,Vanto L e,fleet,4
+2025-05,B,B08,Vanto S,retail,1
+2025-05,B,B09,Vanto L,fleet,10
+2025-05,B,B09,Vanto L,retail,1
+2025-05,B,B10,Vanto L,retail,1
+2025-05,B,B10,Vanto S,fleet,3
+2025-05,C,C02,Vanto L,retail,1
+2025-05,C,C02,Vanto S,fleet,4
+2025-05,C,C03,Vanto L,retail,1
+2025-05,C,C06,Vanto L,retail,1
+2025-06,A,A01,Cargo Mini e,retail,1
+2025-06,A,A01,Vanto L,retail,1
+2025-06,A,A02,Cargo Mini e,retail,1
+2025-06,A,A03,Vanto L,retail,2
+2025-06,A,A04,Vanto L e,fleet,3
+2025-06,A,A05,Vanto L e,fleet,4
+2025-06,A,A06,Vanto L,fleet,3
+2025-06,A,A07,Vanto S,retail,1
+2025-06,A,A09,Vanto L,retail,1
+2025-06,A,A10,Vanto L,retail,2
+2025-06,A,A10,Vanto L e,retail,1
+2025-06,A,A11,Vanto S,fleet,25
+2025-06,A,A11,Vanto S,retail,1
+2025-06,A,A12,Vanto L,retail,1
+2025-06,A,A12,Vanto S,retail,1
+2025-06,B,B04,Cargo Mini e,fleet,8
+2025-06,B,B04,Vanto L e,retail,1
+2025-06,B,B04,Vanto S,retail,1
+2025-06,B,B05,Vanto L,dealer_demo,1
+2025-06,B,B05,Vanto L,fleet,5
+2025-06,B,B05,Vanto L,retail,1
+2025-06,B,B08,Vanto L,retail,1
+2025-06,B,B08,Vanto S,retail,1
+2025-06,B,B09,Vanto L,fleet,5
+2025-06,B,B09,Vanto S,retail,1
+2025-06,B,B10,Vanto L e,retail,1
+2025-06,C,C02,Vanto S,retail,1
+2025-06,C,C03,Vanto S,retail,1
+2025-06,C,C05,Vanto S,retail,1
+2025-06,C,C07,Vanto S,dealer_demo,1
+2025-06,C,C08,Vanto L e,retail,1
+2025-07,A,A01,Vanto L e,retail,1
+2025-07,A,A03,Vanto L,retail,1
+2025-07,A,A05,Vanto S,retail,1
+2025-07,A,A06,Cargo Mini e,retail,2
+2025-07,A,A08,Vanto L,retail,1
+2025-07,A,A09,Vanto L,retail,1
+2025-07,A,A10,Vanto L,retail,1
+2025-07,B,B02,Vanto S,retail,1
+2025-07,B,B03,Vanto S,retail,1
+2025-07,B,B04,Cargo Mini e,retail,1
+2025-07,B,B04,Vanto L e,fleet,5
+2025-07,B,B07,Vanto L,retail,1
+2025-07,B,B07,Vanto S,retail,1
+2025-07,B,B08,Vanto L e,fleet,4
+2025-07,B,B09,Cargo Mini e,fleet,12
+2025-07,B,B09,Vanto L,fleet,10
+2025-07,B,B10,Vanto S,fleet,2
+2025-07,C,C02,Vanto L,retail,1
+2025-07,C,C02,Vanto S,retail,1
+2025-07,C,C03,Vanto L,retail,1
+2025-07,C,C04,Cargo Mini e,retail,1
+2025-07,C,C04,Vanto L,retail,1
+2025-07,C,C07,Vanto L,retail,1
+2025-07,C,C08,Vanto L,retail,1
+2025-07,C,C08,Vanto L e,dealer_demo,1
+2025-07,C,C08,Vanto L e,fleet,6
+2025-08,A,A02,Vanto S,retail,1
+2025-08,A,A03,Cargo Mini e,retail,1
+2025-08,A,A03,Vanto L,fleet,4
+2025-08,A,A03,Vanto L e,retail,1
+2025-08,A,A05,Vanto L,fleet,4
+2025-08,A,A05,Vanto L,retail,1
+2025-08,A,A06,Cargo Mini e,retail,1
+2025-08,A,A07,Vanto L,retail,1
+2025-08,A,A08,Vanto S,fleet,4
+2025-08,A,A09,Vanto S,retail,1
+2025-08,A,A10,Vanto L,retail,1
+2025-08,A,A11,Vanto S,retail,1
+2025-08,A,A12,Vanto S,dealer_demo,1
+2025-08,B,B01,Vanto L,retail,1
+2025-08,B,B01,Vanto S,fleet,12
+2025-08,B,B03,Cargo Mini e,fleet,5
+2025-08,B,B03,Vanto L,retail,2
+2025-08,B,B04,Vanto L e,fleet,5
+2025-08,B,B05,Cargo Mini e,retail,1
+2025-08,B,B05,Vanto L,retail,1
+2025-08,B,B05,Vanto S,fleet,10
+2025-08,B,B05,Vanto S,retail,1
+2025-08,B,B08,Cargo Mini e,retail,1
+2025-08,B,B09,Vanto S,retail,1
+2025-08,B,B10,Vanto L,retail,2
+2025-08,B,B10,Vanto S,fleet,8
+2025-08,C,C01,Vanto L,dealer_demo,2
+2025-08,C,C01,Vanto S,retail,1
+2025-08,C,C04,Cargo Mini e,retail,1
+2025-08,C,C04,Vanto L,retail,1
+2025-08,C,C06,Cargo Mini e,retail,1
+2025-08,C,C06,Vanto L,retail,1
+2025-08,C,C06,Vanto L e,retail,1
+2025-08,C,C08,Vanto L,retail,1
+2025-08,C,C08,Vanto L e,fleet,6
+2025-09,A,A01,Vanto L,fleet,3
+2025-09,A,A01,Vanto L e,retail,2
+2025-09,A,A02,Vanto L e,fleet,2
+2025-09,A,A03,Cargo Mini e,fleet,6
+2025-09,A,A03,Vanto S,retail,1
+2025-09,A,A04,Cargo Mini e,retail,1
+2025-09,A,A04,Vanto L e,fleet,8
+2025-09,A,A04,Vanto L e,retail,1
+2025-09,A,A04,Vanto S,retail,1
+2025-09,A,A05,Vanto L,fleet,4
+2025-09,A,A05,Vanto L e,retail,1
+2025-09,A,A05,Vanto S,fleet,5
+2025-09,A,A08,Vanto S,fleet,4
+2025-09,A,A10,Vanto L,retail,1
+2025-09,A,A11,Vanto L e,dealer_demo,1
+2025-09,B,B01,Vanto L,dealer_demo,1
+2025-09,B,B02,Vanto L e,retail,1
+2025-09,B,B03,Cargo Mini e,fleet,5
+2025-09,B,B03,Vanto L,retail,2
+2025-09,B,B05,Vanto L,retail,1
+2025-09,B,B06,Vanto L,retail,2
+2025-09,B,B06,Vanto L e,fleet,5
+2025-09,B,B09,Cargo Mini e,fleet,8
+2025-09,C,C01,Vanto S,retail,1
+2025-09,C,C02,Vanto L,retail,1
+2025-09,C,C03,Cargo Mini e,retail,1
+2025-09,C,C03,Vanto L,fleet,3
+2025-09,C,C05,Vanto L,dealer_demo,1
+2025-09,C,C05,Vanto L,fleet,6
+2025-09,C,C06,Cargo Mini e,retail,1
+2025-09,C,C06,Vanto L,retail,1
+2025-09,C,C06,Vanto L e,fleet,12
+2025-09,C,C07,Vanto L,retail,1
+2025-09,C,C07,Vanto L e,dealer_demo,1
+2025-09,C,C07,Vanto L e,retail,1
+2025-09,C,C07,Vanto S,fleet,5
+2025-09,C,C08,Vanto L e,fleet,8
+2025-10,A,A01,Vanto L e,fleet,2
+2025-10,A,A02,Vanto S,fleet,3
+2025-10,A,A03,Cargo Mini e,fleet,6
+2025-10,A,A03,Vanto L,fleet,3
+2025-10,A,A06,Vanto L,retail,1
+2025-10,A,A08,Vanto L,fleet,5
+2025-10,A,A10,Vanto L e,dealer_demo,1
+2025-10,A,A11,Vanto S,retail,1
+2025-10,A,A12,Vanto L,dealer_demo,1
+2025-10,A,A12,Vanto S,fleet,5
+2025-10,A,A12,Vanto S,retail,1
+2025-10,B,B01,Cargo Mini e,retail,1
+2025-10,B,B01,Vanto L e,fleet,5
+2025-10,B,B01,Vanto S,fleet,8
+2025-10,B,B01,Vanto S,retail,1
+2025-10,B,B02,Cargo Mini e,fleet,2
+2025-10,B,B02,Vanto L,retail,1
+2025-10,B,B02,Vanto L e,retail,1
+2025-10,B,B02,Vanto S,retail,1
+2025-10,B,B03,Cargo Mini e,fleet,5
+2025-10,B,B03,Vanto L,fleet,3
+2025-10,B,B03,Vanto S,retail,1
+2025-10,B,B04,Cargo Mini e,fleet,2
+2025-10,B,B04,Cargo Mini e,retail,1
+2025-10,B,B04,Vanto S,fleet,3
+2025-10,B,B05,Vanto L,retail,1
+2025-10,B,B06,Vanto L,retail,1
+2025-10,B,B07,Vanto S,fleet,3
+2025-10,B,B08,Vanto S,retail,2
+2025-10,B,B09,Cargo Mini e,retail,1
+2025-10,B,B09,Vanto L e,fleet,6
+2025-10,B,B10,Vanto L,fleet,4
+2025-10,C,C01,Vanto S,fleet,6
+2025-10,C,C03,Vanto L e,retail,1
+2025-10,C,C04,Vanto L e,retail,2
+2025-10,C,C04,Vanto S,retail,1
+2025-10,C,C05,Vanto L,retail,1
+2025-10,C,C05,Vanto S,retail,1
+2025-10,C,C06,Vanto L,dealer_demo,1
+2025-10,C,C06,Vanto L e,fleet,8
+2025-10,C,C07,Vanto L,retail,1
+2025-11,A,A01,Vanto L,fleet,3
+2025-11,A,A01,Vanto L,retail,2
+2025-11,A,A01,Vanto L e,retail,1
+2025-11,A,A02,Cargo Mini e,retail,1
+2025-11,A,A02,Vanto L e,retail,2
+2025-11,A,A03,Cargo Mini e,fleet,8
+2025-11,A,A03,Vanto L,retail,1
+2025-11,A,A04,Vanto L e,fleet,8
+2025-11,A,A04,Vanto L e,retail,1
+2025-11,A,A04,Vanto S,retail,1
+2025-11,A,A06,Vanto S,retail,1
+2025-11,A,A07,Vanto S,fleet,3
+2025-11,A,A08,Cargo Mini e,retail,1
+2025-11,A,A08,Vanto S,retail,1
+2025-11,A,A09,Vanto L e,retail,1
+2025-11,A,A09,Vanto S,fleet,5
+2025-11,A,A10,Vanto L e,retail,1
+2025-11,A,A12,Vanto S,fleet,5
+2025-11,B,B01,Vanto L,retail,1
+2025-11,B,B01,Vanto L e,fleet,3
+2025-11,B,B01,Vanto L e,retail,1
+2025-11,B,B01,Vanto S,fleet,6
+2025-11,B,B03,Vanto S,retail,1
+2025-11,B,B04,Vanto L e,fleet,5
+2025-11,B,B05,Vanto L,retail,1
+2025-11,B,B06,Vanto L,retail,1
+2025-11,B,B09,Vanto L e,retail,1
+2025-11,B,B09,Vanto S,retail,1
+2025-11,B,B10,Vanto L e,retail,1
+2025-11,C,C01,Vanto L,retail,3
+2025-11,C,C01,Vanto S,fleet,8
+2025-11,C,C02,Vanto L,retail,1
+2025-11,C,C03,Vanto L,retail,1
+2025-11,C,C04,Cargo Mini e,retail,1
+2025-11,C,C04,Vanto L,retail,2
+2025-11,C,C04,Vanto S,retail,1
+2025-11,C,C05,Vanto L,fleet,8
+2025-11,C,C06,Vanto L e,dealer_demo,1
+2025-11,C,C06,Vanto S,fleet,12
+2025-11,C,C07,Vanto L e,fleet,10
+2025-11,C,C07,Vanto S,retail,1
+2025-11,C,C08,Vanto L,retail,1
+2025-11,C,C08,Vanto L e,fleet,5
+2025-12,A,A01,Vanto L e,fleet,4
+2025-12,A,A01,Vanto S,retail,1
+2025-12,A,A02,Vanto S,retail,2
+2025-12,A,A03,Vanto L,retail,1
+2025-12,A,A03,Vanto S,fleet,8
+2025-12,A,A03,Vanto S,retail,1
+2025-12,A,A07,Vanto S,fleet,7
+2025-12,A,A08,Vanto L,fleet,5
+2025-12,A,A08,Vanto L e,retail,1
+2025-12,A,A08,Vanto S,retail,1
+2025-12,A,A09,Vanto L,retail,1
+2025-12,A,A09,Vanto S,retail,1
+2025-12,A,A10,Vanto S,dealer_demo,1
+2025-12,A,A11,Vanto S,retail,1
+2025-12,A,A12,Vanto S,fleet,12
+2025-12,A,A12,Vanto S,retail,1
+2025-12,B,B01,Vanto S,dealer_demo,1
+2025-12,B,B01,Vanto S,retail,1
+2025-12,B,B03,Vanto S,retail,1
+2025-12,B,B04,Vanto S,fleet,3
+2025-12,B,B05,Vanto L,retail,1
+2025-12,B,B06,Vanto L,retail,1
+2025-12,B,B07,Vanto S,dealer_demo,1
+2025-12,B,B08,Vanto L e,fleet,10
+2025-12,B,B08,Vanto S,retail,1
+2025-12,B,B09,Vanto L e,fleet,6
+2025-12,C,C01,Vanto S,retail,1
+2025-12,C,C02,Vanto L,fleet,3
+2025-12,C,C02,Vanto L,retail,1
+2025-12,C,C04,Cargo Mini e,retail,1
+2025-12,C,C06,Vanto L,retail,1
+2025-12,C,C08,Vanto S,retail,1
+2026-01,A,A01,Cargo Mini e,retail,1
+2026-01,A,A01,Vanto L e,retail,1
+2026-01,A,A03,Vanto L e,retail,1
+2026-01,A,A04,Vanto L e,fleet,9
+2026-01,A,A06,Vanto L,retail,1
+2026-01,A,A09,Cargo Mini e,retail,1
+2026-01,A,A09,Vanto L,retail,1
+2026-01,A,A09,Vanto L e,retail,1
+2026-01,A,A11,Vanto L e,retail,1
+2026-01,A,A11,Vanto S,retail,2
+2026-01,A,A12,Vanto S,fleet,13
+2026-01,B,B01,Cargo Mini e,fleet,4
+2026-01,B,B01,Vanto L,retail,1
+2026-01,B,B01,Vanto S,fleet,6
+2026-01,B,B03,Cargo Mini e,retail,1
+2026-01,B,B04,Vanto L e,fleet,5
+2026-01,B,B05,Vanto L e,retail,1
+2026-01,B,B05,Vanto S,fleet,8
+2026-01,B,B08,Vanto S,retail,1
+2026-01,B,B09,Vanto S,retail,1
+2026-01,C,C03,Vanto L,retail,1
+2026-01,C,C03,Vanto L e,dealer_demo,1
+2026-01,C,C04,Vanto S,retail,1
+2026-01,C,C05,Cargo Mini e,retail,1
+2026-01,C,C05,Vanto L,retail,1
+2026-01,C,C06,Vanto L e,retail,1
+2026-01,C,C07,Vanto S,fleet,6
+2026-02,A,A01,Cargo Mini e,fleet,16
+2026-02,A,A03,Vanto L,retail,1
+2026-02,A,A03,Vanto S,fleet,8
+2026-02,A,A05,Vanto S,fleet,8
+2026-02,A,A06,Vanto L,fleet,5
+2026-02,A,A09,Cargo Mini e,fleet,5
+2026-02,A,A09,Vanto L e,retail,1
+2026-02,B,B01,Cargo Mini e,retail,1
+2026-02,B,B01,Vanto L,retail,1
+2026-02,B,B01,Vanto L e,retail,1
+2026-02,B,B02,Cargo Mini e,retail,1
+2026-02,B,B03,Vanto L e,retail,1
+2026-02,B,B04,Vanto L e,fleet,5
+2026-02,B,B05,Vanto L e,retail,1
+2026-02,B,B06,Vanto L,fleet,6
+2026-02,B,B06,Vanto L,retail,1
+2026-02,B,B06,Vanto S,dealer_demo,1
+2026-02,B,B08,Vanto L,retail,2
+2026-02,B,B09,Vanto L,retail,2
+2026-02,B,B10,Cargo Mini e,retail,1
+2026-02,B,B10,Vanto L e,fleet,2
+2026-02,C,C02,Vanto L,retail,1
+2026-02,C,C03,Vanto L e,dealer_demo,1
+2026-02,C,C04,Vanto L,fleet,3
+2026-02,C,C04,Vanto L,retail,1
+2026-02,C,C06,Vanto L,retail,1
+2026-02,C,C07,Vanto S,fleet,6
+2026-02,C,C08,Vanto L,retail,1
+2026-02,C,C08,Vanto L e,fleet,5
+2026-03,A,A01,Vanto S,fleet,3
+2026-03,A,A02,Cargo Mini e,retail,1
+2026-03,A,A03,Vanto L e,fleet,8
+2026-03,A,A03,Vanto S,fleet,9
+2026-03,A,A04,Vanto S,retail,1
+2026-03,A,A05,Vanto S,fleet,8
+2026-03,A,A06,Vanto L,fleet,5
+2026-03,A,A07,Vanto L,retail,1
+2026-03,A,A08,Vanto L e,fleet,3
+2026-03,A,A09,Vanto L e,retail,1
+2026-03,B,B01,Vanto L e,retail,1
+2026-03,B,B03,Vanto L,retail,1
+2026-03,B,B03,Vanto L e,fleet,8
+2026-03,B,B03,Vanto S,retail,1
+2026-03,B,B05,Vanto S,fleet,17
+2026-03,B,B05,Vanto S,retail,1
+2026-03,B,B06,Vanto L,fleet,6
+2026-03,B,B07,Vanto L,retail,1
+2026-03,B,B07,Vanto S,retail,1
+2026-03,B,B08,Vanto S,retail,1
+2026-03,C,C03,Vanto L,retail,1
+2026-03,C,C04,Vanto L e,retail,1
+2026-03,C,C05,Cargo Mini e,retail,1
+2026-03,C,C05,Vanto L,dealer_demo,1
+2026-03,C,C08,Vanto L e,fleet,5
+2026-03,C,C08,Vanto L e,retail,1
+2026-03,C,C08,Vanto S,retail,1
+2026-04,A,A01,Cargo Mini e,fleet,9
+2026-04,A,A03,Vanto S,retail,1
+2026-04,A,A04,Vanto L,fleet,8
+2026-04,A,A04,Vanto S,retail,1
+2026-04,A,A05,Vanto L,retail,1
+2026-04,A,A05,Vanto L e,retail,1
+2026-04,A,A05,Vanto S,fleet,9
+2026-04,A,A08,Vanto L,retail,1
+2026-04,A,A08,Vanto L e,fleet,3
+2026-04,A,A09,Cargo Mini e,fleet,5
+2026-04,A,A09,Vanto S,dealer_demo,1
+2026-04,A,A10,Vanto L e,fleet,8
+2026-04,A,A11,Vanto L e,retail,1
+2026-04,B,B01,Vanto L e,retail,1
+2026-04,B,B02,Cargo Mini e,retail,1
+2026-04,B,B03,Vanto L,fleet,5
+2026-04,B,B03,Vanto L e,fleet,17
+2026-04,B,B04,Vanto L,fleet,5
+2026-04,B,B05,Cargo Mini e,fleet,4
+2026-04,B,B09,Vanto S,fleet,5
+2026-04,C,C01,Vanto S,retail,1
+2026-04,C,C02,Vanto S,fleet,4
+2026-04,C,C03,Vanto L,retail,1
+2026-04,C,C04,Vanto L e,fleet,4
+2026-04,C,C05,Vanto L e,retail,1
+2026-04,C,C08,Vanto S,retail,1
+2026-05,A,A01,Vanto L,fleet,4
+2026-05,A,A02,Vanto S,retail,1
+2026-05,A,A04,Vanto L,retail,1
+2026-05,A,A06,Vanto L,fleet,8
+2026-05,A,A06,Vanto L,retail,1
+2026-05,A,A06,Vanto L e,retail,1
+2026-05,A,A06,Vanto S,retail,1
+2026-05,A,A09,Cargo Mini e,retail,1
+2026-05,A,A10,Vanto L,fleet,6
+2026-05,A,A10,Vanto L e,fleet,17
+2026-05,A,A11,Cargo Mini e,retail,1
+2026-05,A,A11,Vanto S,retail,1
+2026-05,A,A12,Vanto L,retail,1
+2026-05,B,B01,Vanto L,retail,1
+2026-05,B,B03,Cargo Mini e,retail,1
+2026-05,B,B03,Vanto L,dealer_demo,1
+2026-05,B,B03,Vanto L,retail,1
+2026-05,B,B03,Vanto S,fleet,2
+2026-05,B,B04,Vanto L,fleet,5
+2026-05,B,B06,Vanto L,fleet,8
+2026-05,B,B08,Vanto L e,retail,1
+2026-05,B,B09,Cargo Mini e,retail,1
+2026-05,B,B09,Vanto S,retail,1
+2026-05,B,B10,Cargo Mini e,retail,1
+2026-05,B,B10,Vanto L,retail,1
+2026-05,B,B10,Vanto S,retail,1
+2026-05,C,C02,Vanto L,retail,1
+2026-05,C,C02,Vanto L e,fleet,4
+2026-05,C,C02,Vanto S,dealer_demo,1
+2026-05,C,C03,Vanto L e,retail,1
+2026-05,C,C05,Vanto L,retail,1
+2026-05,C,C06,Vanto S,retail,1
+2026-05,C,C07,Vanto S,retail,1
+2026-05,C,C08,Vanto L,dealer_demo,1
+2026-06,A,A01,Vanto L,fleet,4
+2026-06,A,A02,Vanto L e,retail,1
+2026-06,A,A04,Vanto L,retail,1
+2026-06,A,A06,Vanto L,fleet,8
+2026-06,A,A07,Vanto L e,fleet,5
+2026-06,A,A08,Vanto L e,retail,2
+2026-06,A,A10,Vanto L,fleet,6
+2026-06,A,A10,Vanto L,retail,1
+2026-06,A,A11,Vanto L,fleet,5
+2026-06,A,A11,Vanto L,retail,1
+2026-06,A,A12,Vanto S,retail,1
+2026-06,B,B01,Cargo Mini e,dealer_demo,1
+2026-06,B,B01,Vanto L,retail,1
+2026-06,B,B04,Vanto L,fleet,6
+2026-06,B,B05,Cargo Mini e,fleet,4
+2026-06,B,B07,Vanto L,retail,1
+2026-06,B,B09,Vanto L,fleet,4
+2026-06,B,B09,Vanto L,retail,1
+2026-06,C,C01,Vanto L,retail,1
+2026-06,C,C03,Vanto L,retail,1
+2026-06,C,C05,Vanto S,retail,1
+2026-06,C,C06,Vanto L,retail,1
+2026-07,A,A01,Vanto L e,retail,1
+2026-07,A,A02,Cargo Mini e,retail,1
+2026-07,A,A02,Vanto L e,retail,1
+2026-07,A,A03,Cargo Mini e,retail,1
+2026-07,A,A03,Vanto S,dealer_demo,1
+2026-07,A,A04,Cargo Mini e,retail,1
+2026-07,A,A04,Vanto L e,retail,1
+2026-07,A,A05,Vanto L,retail,1
+2026-07,A,A06,Vanto L,fleet,9
+2026-07,A,A07,Vanto L,retail,1
+2026-07,A,A08,Vanto L,retail,1
+2026-07,A,A09,Vanto L,retail,1
+2026-07,A,A09,Vanto L e,fleet,5
+2026-07,A,A10,Vanto L,fleet,4
+2026-07,A,A10,Vanto L e,retail,1
+2026-07,A,A12,Vanto L,dealer_demo,1
+2026-07,A,A12,Vanto L e,retail,1
+2026-07,B,B02,Vanto L e,retail,1
+2026-07,B,B03,Cargo Mini e,retail,2
+2026-07,B,B04,Vanto L,retail,1
+2026-07,B,B05,Vanto L,fleet,5
+2026-07,B,B05,Vanto S,retail,3
+2026-07,B,B06,Vanto S,retail,1
+2026-07,B,B09,Vanto L,fleet,4
+2026-07,C,B07,Vanto L e,fleet,6
+2026-07,C,B07,Vanto L e,retail,2
+2026-07,C,C01,Cargo Mini e,retail,1
+2026-07,C,C02,Cargo Mini e,retail,1
+2026-07,C,C02,Vanto L e,fleet,4
+2026-07,C,C04,Cargo Mini e,retail,1
+2026-07,C,C05,Vanto L,retail,1
+2026-07,C,C05,Vanto L e,retail,1
+2026-07,C,C06,Cargo Mini e,fleet,3
+2026-07,C,C06,Vanto L,retail,1
+2026-07,C,C06,Vanto L e,retail,1
+2026-07,C,C06,Vanto S,fleet,2
+2026-07,C,C07,Vanto L e,retail,1
+2026-08,A,A01,Vanto L e,retail,1
+2026-08,A,A02,Vanto L,retail,1
+2026-08,A,A02,Vanto L e,dealer_demo,1
+2026-08,A,A03,Vanto S,retail,1
+2026-08,A,A05,Vanto S,fleet,5
+2026-08,A,A06,Cargo Mini e,retail,1
+2026-08,A,A06,Vanto L e,retail,1
+2026-08,A,A06,Vanto S,fleet,5
+2026-08,A,A06,Vanto S,retail,3
+2026-08,A,A07,Cargo Mini e,retail,1
+2026-08,A,A08,Vanto S,fleet,2
+2026-08,A,A09,Vanto L,retail,1
+2026-08,A,A10,Cargo Mini e,retail,1
+2026-08,A,A11,Vanto L,fleet,5
+2026-08,B,B01,Vanto S,retail,1
+2026-08,B,B02,Vanto L e,retail,1
+2026-08,B,B03,Vanto L,retail,1
+2026-08,B,B03,Vanto L e,dealer_demo,1
+2026-08,B,B03,Vanto L e,retail,1
+2026-08,B,B04,Vanto L,fleet,6
+2026-08,B,B05,Vanto L,fleet,5
+2026-08,C,B07,Vanto L e,fleet,6
+2026-08,C,C01,Vanto L,retail,1
+2026-08,C,C01,Vanto L e,retail,1
+2026-08,C,C02,Vanto L,retail,2
+2026-08,C,C02,Vanto S,retail,1
+2026-08,C,C03,Vanto L,retail,1
+2026-08,C,C06,Cargo Mini e,fleet,3
+2026-08,C,C06,Cargo Mini e,retail,1
+2026-08,C,C06,Vanto L,retail,1
+2026-08,C,C06,Vanto S,dealer_demo,1
+2026-08,C,C07,Vanto L,retail,1
+2026-09,A,A02,Cargo Mini e,retail,1
+2026-09,A,A03,Cargo Mini e,retail,1
+2026-09,A,A03,Vanto L e,retail,2
+2026-09,A,A04,Vanto L,retail,1
+2026-09,A,A05,Cargo Mini e,fleet,15
+2026-09,A,A05,Cargo Mini e,retail,1
+2026-09,A,A06,Vanto L e,fleet,16
+2026-09,A,A06,Vanto L e,retail,1
+2026-09,A,A06,Vanto S,fleet,5
+2026-09,A,A07,Cargo Mini e,retail,1
+2026-09,A,A07,Vanto L e,dealer_demo,1
+2026-09,A,A07,Vanto S,retail,2
+2026-09,A,A08,Cargo Mini e,retail,1
+2026-09,A,A08,Vanto L,fleet,5
+2026-09,A,A08,Vanto L,retail,1
+2026-09,A,A10,Cargo Mini e,dealer_demo,1
+2026-09,A,A10,Cargo Mini e,fleet,2
+2026-09,A,A12,Vanto L e,retail,1
+2026-09,B,B02,Vanto L,dealer_demo,1
+2026-09,B,B04,Vanto L,fleet,8
+2026-09,B,B04,Vanto L e,retail,1
+2026-09,B,B06,Vanto L,retail,1
+2026-09,B,B08,Vanto S,retail,1
+2026-09,B,B09,Vanto L,retail,1
+2026-09,C,B07,Vanto L e,fleet,12
+2026-09,C,C01,Vanto L e,retail,1
+2026-09,C,C01,Vanto S,retail,1
+2026-09,C,C04,Vanto L e,retail,1
+2026-09,C,C05,Cargo Mini e,fleet,4
+2026-09,C,C07,Cargo Mini e,retail,1
+2026-09,C,C07,Vanto L,fleet,5
+2026-09,C,C07,Vanto L,retail,1
+2026-09,C,C08,Vanto S,retail,1
+2026-10,A,A02,Vanto L,retail,1
+2026-10,A,A02,Vanto S,retail,1
+2026-10,A,A04,Cargo Mini e,fleet,4
+2026-10,A,A04,Vanto L,retail,1
+2026-10,A,A04,Vanto S,fleet,10
+2026-10,A,A05,Vanto L,fleet,2
+2026-10,A,A06,Cargo Mini e,retail,1
+2026-10,A,A06,Vanto L e,fleet,9
+2026-10,A,A07,Vanto L,retail,1
+2026-10,A,A08,Vanto L,fleet,5
+2026-10,A,A08,Vanto L,retail,1
+2026-10,A,A09,Vanto L,retail,1
+2026-10,B,B01,Cargo Mini e,retail,1
+2026-10,B,B02,Cargo Mini e,dealer_demo,1
+2026-10,B,B05,Vanto S,retail,1
+2026-10,B,B06,Vanto L,fleet,5
+2026-10,B,B06,Vanto L,retail,1
+2026-10,B,B08,Cargo Mini e,retail,1
+2026-10,B,B09,Cargo Mini e,retail,1
+2026-10,B,B09,Vanto S,fleet,3
+2026-10,C,B07,Vanto L e,fleet,8
+2026-10,C,C01,Vanto L,retail,1
+2026-10,C,C02,Vanto L e,fleet,8
+2026-10,C,C03,Cargo Mini e,retail,1
+2026-10,C,C05,Cargo Mini e,fleet,4
+2026-10,C,C06,Vanto S,retail,1
+2026-10,C,C07,Vanto L,fleet,4
+2026-10,C,C08,Cargo Mini e,fleet,2

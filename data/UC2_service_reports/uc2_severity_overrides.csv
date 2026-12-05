@@ -1,0 +1,5 @@
+defect_code,owner,severity,source
+D-ENG-02,Quality department,medium,Quality board 2026-03
+D-ENG-02,Safety team,high,Safety memo 2026-05
+D-ELE-02,Quality department,low,
+D-ELE-02,Field campaign FC-2026-04,high,for vehicles in campaign range

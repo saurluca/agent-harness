@@ -1,0 +1,33 @@
+dealer_id,dealer_name,market,valid_from,valid_to,status
+A01,Dealer A-01 Mobility,A,2024-01-01,9999-12-31,active
+A02,Dealer A-02 Vans,A,2024-01-01,9999-12-31,active
+A03,Dealer A-03 Trucks & Vans,A,2024-01-01,9999-12-31,active
+A04,Dealer A-04 Motors,A,2024-01-01,9999-12-31,active
+A05,Dealer A-05 Motors,A,2024-01-01,9999-12-31,active
+A06,Dealer A-06 Autohaus,A,2024-01-01,9999-12-31,active
+A07,Dealer A-07 Motors,A,2024-01-01,9999-12-31,active
+A08,Dealer A-08 Mobility,A,2024-01-01,9999-12-31,active
+A09,Dealer A-09 Autohaus,A,2024-01-01,9999-12-31,active
+A10,Dealer A-10 Motors,A,2024-01-01,9999-12-31,active
+A11,Dealer A-11 Autohaus,A,2024-01-01,9999-12-31,closed 2026-03-31
+A12,Dealer A-12 Vans,A,2024-01-01,9999-12-31,active
+B01,Dealer B-01 Motors,B,2024-01-01,9999-12-31,active
+B02,Dealer B-02 Motors,B,2024-01-01,9999-12-31,active
+B03,Dealer B-03 Trucks & Vans,B,2024-01-01,9999-12-31,active
+B04,Dealer B-04 Trucks & Vans,B,2024-01-01,9999-12-31,active
+B05,Dealer B-05 Motors,B,2024-01-01,9999-12-31,active
+B06,Dealer B-06 Vans,B,2024-01-01,9999-12-31,active
+B07,Vanpoint Borderland,B,2024-01-01,2026-06-30,active
+B07,Vanpoint Borderland,C,2026-07-01,9999-12-31,active
+B08,Dealer B-08 Motors,B,2024-01-01,9999-12-31,active
+B09,Dealer B-09 Autohaus,B,2024-01-01,9999-12-31,active
+B10,Dealer B-10 Trucks & Vans,B,2024-01-01,9999-12-31,active
+C01,Dealer C-01 Motors,C,2024-01-01,9999-12-31,active
+C02,Dealer C-02 Autohaus,C,2024-01-01,9999-12-31,active
+C03,Dealer C-03 Motors,C,2024-01-01,9999-12-31,active
+C04,Dealer C-04 Vans,C,2024-01-01,9999-12-31,active
+C05,Dealer C-05 Autohaus,C,2024-01-01,9999-12-31,active
+C06,Dealer C-06 Motors,C,2024-01-01,9999-12-31,active
+C07,Dealer C-07 Autohaus,C,2024-01-01,9999-12-31,active
+C08,Dealer C-08 Autohaus,C,2024-01-01,9999-12-31,active
+A03,Dealer A-03 Vans (old name),A,2024-01-01,9999-12-31,active

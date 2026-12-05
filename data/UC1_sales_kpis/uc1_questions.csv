@@ -1,0 +1,11 @@
+question_id,difficulty,question
+Q01,easy,How many vans did Market A sell in Q3 2026?
+Q02,easy,What was the order intake of Market B in Q2 2026 (net of cancellations)?
+Q03,medium,How many units were invoiced in Market C in Q3 2026?
+Q04,medium,Is Market C ahead of or behind plan in Q3 2026?
+Q05,medium,Compare Market A Q3 2026 actuals with plan.
+Q06,hard,What is the net revenue of Market B in Q3 2026 in EUR (m)?
+Q07,hard,What is Market A's fiscal-year-to-date invoiced volume?
+Q09,hard,How many BEV units did all markets sell in 2026 YTD (excluding demo and internal)?
+Q10,easy,What is the cancellation rate of Market A in 2026 (by units)?
+Q12,hard,Which dealer had the strongest year-on-year growth in invoiced units Jan–Oct?

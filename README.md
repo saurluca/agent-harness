@@ -1,0 +1,74 @@
+# Agent Harness
+
+A lean, use-case-agnostic middleware between business users and AI agents.
+Built for START Hackathon Stuttgart, Case 2 (Capgemini x Mercedes-Benz Vans): *"Agents need a harness"*.
+
+A business user asks a question in plain language. The harness clarifies the task, lets separate role agents
+plan, execute and independently check the work, asks the **user** whenever sources contradict, and records every
+step in a tamper-evident audit log. A new use case is **one YAML file, no code**.
+
+```
+UI (generic)  ──>  Harness middleware (one shared core)                    ──>  LLM adapter (OpenRouter / any model)
+                   Clarifier -> Planner -> Executor -> Checker -> Actor
+                   Policy per use case · Human-in-the-loop · Audit log
+                          │ every tool call
+                          ▼
+                   MCP proxy ──> Knowledge Hub (user / department / general)
+                             ──> Data (read-only SQL on CSV)
+                             ──> Sandbox (python, no network)
+                             ──> Actions (only after user approval)
+```
+
+## Quick start
+
+```bash
+pip install -r requirements.txt
+export OPENROUTER_API_KEY=...            # optional; without it the harness runs in a deterministic offline mode
+export HARNESS_MODEL=anthropic/claude-sonnet-4.5   # any OpenRouter model id
+python -m harness.api                     # UI on http://localhost:8000
+```
+
+Terminal instead of UI:
+
+```bash
+python -m harness.cli run --usecase uc1_sales_kpis "How many vans did Market A sell in Q3 2026?"
+python -m harness.cli verify runs/<run_id>.jsonl
+```
+
+External agent tools (Claude Code, Codex) can use the harness as their only tool access: see `docs/EXTERNAL_AGENTS.md`.
+
+Tests: `python -m pytest -q`
+
+## How it maps to the judging criteria
+
+| Criterion | How the harness delivers it |
+|---|---|
+| Use-case-agnostic (30%) | One shared core. A use case = `usecases/<id>.yaml`: data sources, knowledge sources, allowed actions, checks, output rules, escalation. The three test use cases contain no special code. |
+| Reliability (30%) | Separate Checker re-derives every number with its own queries (never sees the executor's prose). Generic data-quality profiling, injection and PII scans, output rule checks. Confidence is **computed from checks**, not model self-assessment. Contradictions always go to the user. |
+| Transparency (20%) | Live timeline (user view + technical view), agent hand-offs, every tool call, blocked actions, decisions, sources and query per claim, open points. Hash-chained JSONL audit log with verify + export, every LLM call logged for replay. |
+| Simplicity (20%) | `pip install`, one command, one YAML per use case, LLM switch via env var, vanilla-JS UI with no build step. |
+
+## Key design decisions
+
+- **Roles with own permissions** (`harness/contracts.py: ROLE_PERMISSIONS`): Clarifier and Planner read knowledge, Executor and Checker query data, only the Actor may execute an action, and only with an approved decision id.
+- **MCP proxy is the only door** (`harness/proxy.py`): permission check per role and use case, read-only SQL, PII masked before the model sees it, untrusted text scanned and wrapped as data, every call logged.
+- **Human in the loop = the asking user.** Decisions become versioned user knowledge; promotion to department or general is explicit.
+- **Default is read + draft.** Actions (e.g. send email) need user approval.
+- **Audit log** (`harness/audit.py`): append-only, SHA-256 chained; any edit breaks `verify`.
+
+## Test data
+
+`data/` holds the three synthetic datasets from the organisers (sales KPIs, service reports, customer emails).
+They are the **test suite** for the harness, full of planted traps (contradicting glossaries, draft guidelines,
+prompt injections, PII, duplicates, mixed formats). The harness is not tuned to them.
+
+## Repository layout
+
+```
+harness/        core: contracts, audit, config, llm, knowledge, checks, proxy, orchestrator, agents/, tools/, api, cli, mcp_server
+ui/             generic transparency UI (static)
+usecases/       one YAML per use case
+data/           synthetic test datasets
+tests/          pytest suite
+docs/           interfaces, external agents, pitch
+```

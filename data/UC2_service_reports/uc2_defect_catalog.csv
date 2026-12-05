@@ -1,0 +1,17 @@
+defect_code,category,description,severity,catalog_version,remark
+D-BRK-01,Brakes,Front brake pads worn,medium,v1+v2,
+D-BRK-02,Brakes,Brake disc warped / vibration,medium,v1+v2,
+D-BRK-03,Brakes,Brake vibration when braking,medium,"v1 only (retired 2026-07-01, use D-BRK-02)",overlaps D-BRK-02
+D-ELE-01,Electrical,12V battery weak / no start,high,v1+v2,
+D-ELE-02,Electrical,Sliding door sensor fault,low,v1+v2,field campaign FC-2026-04 may apply
+D-ELE-03,Electrical,Infotainment freeze / reboot,low,v1+v2,
+D-ENG-01,Powertrain,Coolant leak,high,v1+v2,ICE and BEV (BEV: battery cooling circuit)
+D-ENG-02,Powertrain,AdBlue system warning,medium,v1+v2,ICE only. Severity per safety team: high
+D-HV-01,High voltage,Charging interrupted (AC),high,v1+v2,BEV only
+D-HV-02,High voltage,Range lower than expected,low,v1+v2,BEV only
+D-HV-03,High voltage,HV battery cell imbalance,high,v2 only (from 2026-07-01),BEV only; before July booked as D-HV-02
+D-BOD-01,Body,Water ingress rear door seal,medium,v1+v2,field campaign FC-2026-07 may apply
+D-BOD-02,Body,Rattling noise interior / load area,low,v1+v2,
+D-SUS-01,Suspension,Front shock absorber leaking,medium,v1+v2,
+D-TYR-01,Tyres,Uneven tyre wear,low,v1+v2,often root cause: alignment
+D-UNK-00,Other,No fault found / unclear,n/a,v1+v2,

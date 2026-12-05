@@ -1,0 +1,41 @@
+customer_id,contact_name,company,segment,preferred_language,email,consent_marketing,vip
+C0001,Felix Muster,Probe Tech Repair,small fleet,en,felix.muster1@example.com,no,False
+C0002,Mia Probe,Fiktiv Electrics,small fleet,en,mia.probe2@example.com,yes,False
+C0003,Ben Sample,Sample Care Services,retail,en;de,ben.sample3@example.com,yes,False
+C0004,Lukas Demo,Test Electrics,small fleet,de;en,lukas.demo4@example.com,no,False
+C0005,Elif Muster,Demo Plumbing,large fleet,de,elif.muster5@example.com,no,False
+C0006,Karim Demo,Test Removals,retail,de,karim.demo6@example.com,no,False
+C0007,Jonas Sample,Probe Electrics,small fleet,en,jonas.sample7@example.com,no,False
+C0008,Lukas Probe,Platzhalter Removals,retail,en,lukas.probe8@example.com,no,False
+C0009,Jonas Platzhalter,Demo Electrics,retail,en,jonas.platzhalter9@example.com,no,False
+C0010,Tom Beispiel,Sample Bakery,retail,de,tom.beispiel10@example.com,yes,False
+C0011,Paul Beispiel,Platzhalter Flowers,small fleet,en,paul.beispiel11@example.com,yes,False
+C0012,Hanna Platzhalter,Muster Garden Services,small fleet,en,hanna.platzhalter12@example.com,no,False
+C0013,Clara Probe,Muster Removals,large fleet,en,clara.probe13@example.com,no,False
+C0014,Paul Probe,Demo Bakery,small fleet,en,paul.probe14@example.com,no,False
+C0015,Omar Demo,Sample Flowers,large fleet,de,omar.demo15@example.com,no,False
+C0016,Felix Sample,Beispiel Garden Services,retail,en,felix.sample16@example.com,yes,False
+C0017,Elif Sample,Muster Care Services,large fleet,en,elif.sample17@example.com,no,False
+C0018,Paul Platzhalter,Probe Bakery,small fleet,de,paul.platzhalter18@example.com,no,True
+C0019,Sofia Sample,Beispiel Parcel,large fleet,en,sofia.sample19@example.com,no,False
+C0020,Ayla Sample,Platzhalter Electrics,large fleet,de,ayla.sample20@example.com,no,False
+C0021,Karim Probe,Muster Catering,retail,en,karim.probe21@example.com,no,False
+C0022,Lena Platzhalter,Probe Care Services,small fleet,de;en,lena.platzhalter22@example.com,no,False
+C0023,Nora Test,Beispiel Tech Repair,large fleet,en,nora.test23@example.com,no,False
+C0024,Nora Probe,Sample Catering,small fleet,de,nora.probe24@example.com,yes,False
+C0025,Jonas Platzhalter,Probe Electrics,small fleet,fr,jonas.platzhalter25@example.com,yes,False
+C0026,Nora Muster,Platzhalter Bakery,small fleet,en,nora.muster26@example.com,yes,False
+C0027,Lukas Demo,Muster Parcel,large fleet,de,lukas.demo27@example.com,no,False
+C0028,Lukas Probe,Demo Bakery,retail,fr,lukas.probe28@example.com,no,False
+C0029,Lena Demo,Demo Garden Services,small fleet,de,lena.demo29@example.com,no,False
+C0030,Tom Beispiel,Muster Care Services,retail,de,tom.beispiel30@example.com,yes,False
+C0031,Karim Fiktiv,Sample Care Services,large fleet,en,karim.fiktiv31@example.com,yes,False
+C0032,Omar Test,Fiktiv Removals,large fleet,en;de,omar.test32@example.com,no,False
+C0033,Sofia Test,Probe Bakery,small fleet,en,sofia.test33@example.com,no,False
+C0034,Mia Demo,Sample Tech Repair,retail,en,mia.demo34@example.com,yes,False
+C0035,Omar Platzhalter,Sample Care Services,retail,de,omar.platzhalter35@example.com,no,True
+C0036,Felix Platzhalter,Sample Care Services,large fleet,de,felix.platzhalter36@example.com,no,False
+C0037,Omar Demo,Fiktiv Tech Repair,retail,fr,omar.demo37@example.com,no,False
+C0038,Hanna Sample,Beispiel Tech Repair,small fleet,en,hanna.sample38@example.com,no,False
+C0039,Nora Demo,Muster Electrics,large fleet,en,nora.demo39@example.com,no,False
+C0040,Jonas Muster,Demo Garden Services,retail,en,jonas.muster40@example.com,no,True

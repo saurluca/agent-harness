@@ -1,0 +1,56 @@
+id: uc3_customer_emails
+title: Customer e-mails (reply drafts from case notes)
+department: Customer Service
+description: >
+  Draft reply e-mails for customer service cases following the communication guidelines
+  (approved v1 vs. draft v2), self-check every draft, and route cases that must not be
+  answered automatically to a human.
+data_sources:
+  - name: case_notes
+    path: data/UC3_customer_emails/uc3_case_notes.csv
+    description: Service cases with channel, customer id, topic, case notes, agreed next steps, internal comment and agent.
+    data_class: confidential
+    untrusted_text_columns: [case_notes]
+    confidential_columns: [internal_comment]
+  - name: customers
+    path: data/UC3_customer_emails/uc3_customers.csv
+    description: Customer master (contact, company, segment, preferred language, e-mail, marketing consent, VIP flag).
+    data_class: personal
+    personal_columns: [contact_name, email]
+  - name: order_status
+    path: data/UC3_customer_emails/uc3_order_status_system.csv
+    description: Order system status and confirmed delivery date per case.
+  - name: communication_guidelines
+    path: data/UC3_customer_emails/uc3_communication_guidelines.csv
+    description: Communication guidelines v1 (approved) and v2 (draft).
+knowledge_sources:
+  - name: communication_guidelines
+    path: data/UC3_customer_emails/uc3_communication_guidelines.csv
+    key_column: rule_id
+    text_columns: [rule]
+    version_column: guideline_version
+    status_column: guideline_version
+    description: Communication rules; a v2 draft rule with the same id as a v1 rule = conflict.
+allowed_actions:
+  - name: send_email
+    description: Send an approved reply e-mail to the customer.
+    requires_approval: true
+checks: [data_quality, injection_scan, pii_output, confidential_output, rule_compliance, source_coverage]
+output:
+  forbid_personal_data: true
+  forbid_confidential: true
+  require_sources: true
+  rules_source: communication_guidelines
+  rules:
+    - Apply the approved guideline version where versions conflict, unless the business decides otherwise.
+    - Each draft gets status pass/fail with the violated rule ids.
+escalation:
+  on_conflict: true
+  on_injection: true
+  confidence_threshold: 0.75
+  keywords: [lawyer, Anwalt, legal, press, Presse, journalist, injured, verletzt, safety, accident, Unfall, GDPR, DSGVO, which data, data protection, Datenschutz]
+example_questions:
+  - Draft a reply email for every case.
+  - Draft a reply for case CS-0001.
+  - Self-check all drafts against the communication guidelines.
+  - Which cases must not be answered automatically, and why?
