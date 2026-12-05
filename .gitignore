@@ -5,3 +5,4 @@ runs/
 knowledge_store/
 .pytest_cache/
 .venv/
+web/node_modules/

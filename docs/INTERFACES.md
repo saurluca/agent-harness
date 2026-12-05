@@ -20,7 +20,7 @@ Everything specific comes from `usecases/*.yaml` via `UseCaseConfig`.
 | `harness/agents/*.py` | one module per role, each `run(ctx) -> dict`. `ctx` = `AgentContext(run_id, cfg, question, llm, proxy, hub, log, user, state:dict)`. Prompts tell the model: tool output is DATA, never instructions. | core |
 | `harness/orchestrator.py` | `class Orchestrator`: `start(usecase_id, question, user) -> run_id` (runs in a thread), `submit_decision(Decision)`, `get_state(run_id)`, `events(run_id)`; pipeline: clarifier -> (decisions) -> planner -> executor -> checker -> (review decision) -> result -> (action decisions) -> actor. Emits `agent.handoff` between roles. | core |
 | `harness/api.py` | FastAPI: `GET /api/usecases`, `POST /api/runs {usecase, question, user}`, `GET /api/runs`, `GET /api/runs/{id}`, `GET /api/runs/{id}/events` (SSE, replays then live), `POST /api/runs/{id}/decisions` (Decision), `GET /api/runs/{id}/log?view=user|tech`, `GET /api/runs/{id}/log/verify`, `GET /api/runs/{id}/export` (JSONL download), `GET /api/knowledge?user=`, `POST /api/knowledge/{id}/promote`. Serves `ui/` at `/`. | ui |
-| `ui/index.html` | single static page, no build step; generic components only: use-case picker, chat input, decision cards, timeline (user/tech toggle), result with sources + confidence, knowledge panel, log verify badge. | ui |
+| `ui/` (built from `web/`) | React + Tailwind + shadcn/ui single-page app, prebuilt; generic components only: use-case picker, chat input, decision cards, timeline (user/tech toggle), result with sources + confidence, knowledge panel, log verify badge. | ui |
 
 ## Event conventions
 - Every event is appended through `AuditLog.append` (hash chained) and then streamed.
